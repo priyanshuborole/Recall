@@ -5,11 +5,15 @@ import androidx.lifecycle.viewModelScope
 import com.zerotwodev.recall.domain.Memory
 import com.zerotwodev.recall.domain.MemoryDetails
 import com.zerotwodev.recall.domain.MemoryRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed interface MemoryDetailUiState {
     data object Loading : MemoryDetailUiState
@@ -30,6 +34,27 @@ class MemoryDetailViewModel(
 
     fun setHidden(hidden: Boolean) {
         viewModelScope.launch { repository.setHidden(memoryId, hidden) }
+    }
+
+    private var lessonJob: Job? = null
+
+    /** Saved after a short pause in typing, and straight away by [saveLessonNow]. */
+    fun onLessonChange(text: String) {
+        lessonJob?.cancel()
+        lessonJob = viewModelScope.launch {
+            delay(500)
+            repository.setLesson(memoryId, text)
+        }
+        pendingLesson = text
+    }
+
+    private var pendingLesson: String? = null
+
+    fun saveLessonNow() {
+        val text = pendingLesson ?: return
+        pendingLesson = null
+        lessonJob?.cancel()
+        viewModelScope.launch { withContext(NonCancellable) { repository.setLesson(memoryId, text) } }
     }
 
     fun addReflection(text: String) {

@@ -1,6 +1,11 @@
 package com.zerotwodev.recall.ui.detail
 
 import androidx.compose.foundation.BorderStroke
+import com.zerotwodev.recall.domain.isHard
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.Lifecycle
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.foundation.border
 import com.zerotwodev.recall.util.toDisplayDate
 import com.zerotwodev.recall.domain.Reflection
 import androidx.compose.ui.text.font.FontWeight
@@ -71,6 +76,8 @@ fun MemoryDetailScreen(
     onBack: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    DisposableEffect(viewModel) { onDispose { viewModel.saveLessonNow() } }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.saveLessonNow() }
     var confirmDelete by remember { mutableStateOf(false) }
 
     when (val s = state) {
@@ -90,6 +97,7 @@ fun MemoryDetailScreen(
             onEdit = onEdit,
             onToggleHidden = { viewModel.setHidden(!s.memory.isHidden) },
             onAddReflection = viewModel::addReflection,
+            onLessonChange = viewModel::onLessonChange,
             onDelete = { confirmDelete = true },
         )
     }
@@ -118,6 +126,7 @@ private fun MemoryContent(
     onEdit: () -> Unit,
     onToggleHidden: () -> Unit,
     onAddReflection: (String) -> Unit,
+    onLessonChange: (String) -> Unit,
     onDelete: () -> Unit,
 ) {
     val memory = details.memory
@@ -187,6 +196,9 @@ private fun MemoryContent(
             }
             memory.transcript?.takeIf { it.isNotBlank() && memory.body.isBlank() }?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (memory.mood?.isHard == true || !memory.lesson.isNullOrBlank()) {
+                WhatILearned(memory.id, memory.lesson.orEmpty(), onLessonChange)
             }
             LookingBack(details.reflections, onAddReflection)
         }
@@ -311,6 +323,38 @@ private fun LookingBack(reflections: List<Reflection>, onAdd: (String) -> Unit) 
                 )
             }
             if (draft.isNotBlank()) TextButton(onClick = ::submit) { Text("Add") }
+        }
+    }
+}
+
+/** For hard memories: what it taught you, written when you're ready. Saves as you type. */
+@Composable
+private fun WhatILearned(memoryId: String, saved: String, onChange: (String) -> Unit) {
+    var text by rememberSaveable(memoryId) { mutableStateOf(saved) }
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+        Text("What I learned", style = MaterialTheme.typography.titleSmall.copy(fontSize = 17.sp))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 72.dp)
+                .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)
+                .padding(12.dp),
+        ) {
+            if (text.isEmpty()) {
+                Text("Something this taught you, whenever you’re ready.", style = MaterialTheme.typography.bodyLarge, color = muted)
+            }
+            BasicTextField(
+                value = text,
+                onValueChange = {
+                    text = it
+                    onChange(it)
+                },
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "What I learned" },
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onBackground),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            )
         }
     }
 }

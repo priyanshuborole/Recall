@@ -29,6 +29,8 @@ data class MemoryEntity(
     val createdAt: Long,
     val updatedAt: Long,
     val deletedAt: Long?,
+    /** "What I learned", for hard memories. Added in database version 3. */
+    val lesson: String? = null,
 )
 
 @Entity(tableName = "media", indices = [Index("memoryId")])

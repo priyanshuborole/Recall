@@ -31,6 +31,9 @@ interface MemoryRepository {
     suspend fun setTitle(id: String, title: String)
     suspend fun setBody(id: String, body: String)
     suspend fun setMood(id: String, mood: Mood?)
+
+    /** Blank clears it. */
+    suspend fun setLesson(id: String, lesson: String)
     suspend fun addPhotos(id: String, fileNames: List<String>)
 
     /** Reuses an existing person with the same name, ignoring case. */

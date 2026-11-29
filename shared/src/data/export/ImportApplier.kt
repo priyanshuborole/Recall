@@ -81,6 +81,7 @@ class ImportApplier(private val database: AppDatabase, private val clock: Clock)
                             createdAt = Instant.parse(m.createdAt).toEpochMilliseconds(),
                             updatedAt = now,
                             deletedAt = null,
+                            lesson = m.lesson,
                         )
                     )
                     m.people.forEach { p ->
