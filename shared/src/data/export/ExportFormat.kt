@@ -32,6 +32,8 @@ data class ExportMemory(
     val people: List<ExportPerson> = emptyList(),
     val reflections: List<ExportReflection> = emptyList(),
     val media: List<ExportMedia> = emptyList(),
+    /** "What I learned". Absent in files from before it existed. */
+    val lesson: String? = null,
 )
 
 @Serializable

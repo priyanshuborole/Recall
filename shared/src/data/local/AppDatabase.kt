@@ -18,7 +18,7 @@ import kotlinx.coroutines.*
         PlaceEntity::class,
         ReflectionEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 @ConstructedBy(AppDatabaseConstructor::class)

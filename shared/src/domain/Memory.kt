@@ -16,6 +16,8 @@ data class Memory(
     val updatedAt: Instant,
     /** First photo's file name, for list thumbnails. */
     val coverPhoto: String? = null,
+    /** "What I learned", written later for hard memories. */
+    val lesson: String? = null,
     val placeName: String? = null,
 )
 
@@ -54,6 +56,9 @@ data class MemoryDetails(
 }
 
 enum class MemoryType { TEXT, VOICE, PHOTO }
+
+/** Moods that count as hard: these memories offer "What I learned". */
+val Mood.isHard: Boolean get() = this == Mood.SAD || this == Mood.ANXIOUS
 
 enum class Mood(val label: String) {
     HAPPY("Happy"),

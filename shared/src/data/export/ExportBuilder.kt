@@ -26,6 +26,7 @@ class ExportBuilder(private val database: AppDatabase, private val clock: Clock)
                 type = m.type,
                 occurredAt = iso(m.occurredAt),
                 isHidden = m.isHidden,
+                lesson = m.lesson,
                 createdAt = iso(m.createdAt),
                 updatedAt = iso(m.updatedAt),
                 place = m.placeId?.let { places[it] }?.let { ExportPlace(it.id, it.name) },

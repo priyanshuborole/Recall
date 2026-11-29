@@ -123,6 +123,10 @@ class RoomMemoryRepository(
         dao.setBody(id, body.trim(), clock.now().toEpochMilliseconds())
     }
 
+    override suspend fun setLesson(id: String, lesson: String) {
+        dao.setLesson(id, lesson.trim().ifEmpty { null }, clock.now().toEpochMilliseconds())
+    }
+
     override suspend fun setMood(id: String, mood: Mood?) {
         dao.setMood(id, mood?.name, clock.now().toEpochMilliseconds())
     }
@@ -255,4 +259,5 @@ private fun MemoryEntity.toDomain(): Memory = Memory(
     isHidden = isHidden,
     createdAt = Instant.fromEpochMilliseconds(createdAt),
     updatedAt = Instant.fromEpochMilliseconds(updatedAt),
+    lesson = lesson,
 )
