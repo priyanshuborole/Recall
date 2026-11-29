@@ -186,13 +186,13 @@ fun App(
                         onGoHome = { navigator.switchTab(Screen.Home) },
                     )
                     Screen.Settings -> SettingsScreen(
-                        viewModel = viewModel { SettingsViewModel(container.settingsRepository, container.notificationPermission, container.appLock) },
+                        viewModel = viewModel { SettingsViewModel(container.settingsRepository, container.notificationPermission, container.appLock, container.memoryExport) },
                         onOpenAppearance = { navigator.open(Screen.Appearance) },
                         onMessage = showMessage,
                     )
                     Screen.Appearance -> AppearanceScreen(
                         // Same ViewModel instance as Settings (same type, no key).
-                        viewModel = viewModel { SettingsViewModel(container.settingsRepository, container.notificationPermission, container.appLock) },
+                        viewModel = viewModel { SettingsViewModel(container.settingsRepository, container.notificationPermission, container.appLock, container.memoryExport) },
                         onBack = { navigator.back() },
                     )
                     is Screen.Detail -> MemoryDetailScreen(

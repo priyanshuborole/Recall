@@ -51,8 +51,16 @@ class MainActivity : ComponentActivity() {
     private val appLock: AndroidAppLock
         get() = (application as RecallApp).container.appLock as AndroidAppLock
 
+    private val memoryExport: AndroidMemoryExport
+        get() = (application as RecallApp).container.memoryExport as AndroidMemoryExport
+
+    private val exportPrompt = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        memoryExport.onResult(uri)
+    }
+
     override fun onDestroy() {
         appLock.attach(null)
+        memoryExport.launcher = null
         micPermission.launcher = null
         notificationPermission.launcher = null
         photoPicker.launcher = null
@@ -64,6 +72,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val container = (application as RecallApp).container
         appLock.attach(this)
+        memoryExport.launcher = { name -> exportPrompt.launch(name) }
         micPermission.launcher = { micPrompt.launch(Manifest.permission.RECORD_AUDIO) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notificationPermission.launcher = { notificationPrompt.launch(Manifest.permission.POST_NOTIFICATIONS) }

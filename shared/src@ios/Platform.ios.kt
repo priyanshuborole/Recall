@@ -8,6 +8,8 @@ import com.zerotwodev.recall.data.local.AppDatabase
 import com.zerotwodev.recall.data.local.RoomMemoryRepository
 import com.zerotwodev.recall.data.local.buildDatabase
 import com.zerotwodev.recall.domain.AppLock
+import com.zerotwodev.recall.domain.ExportOutcome
+import com.zerotwodev.recall.domain.MemoryExport
 import com.zerotwodev.recall.domain.MicPermission
 import com.zerotwodev.recall.domain.NotificationPermission
 import com.zerotwodev.recall.domain.ReminderScheduler
@@ -41,6 +43,7 @@ fun createAppContainer(): AppContainer {
         reminderScheduler = UnavailableReminderScheduler,
         notificationPermission = UnavailableNotificationPermission,
         appLock = UnavailableAppLock,
+        memoryExport = UnavailableMemoryExport,
         clock = clock,
     )
 }
@@ -65,6 +68,10 @@ private object UnavailableNotificationPermission : NotificationPermission {
 private object UnavailableAppLock : AppLock {
     override fun canLock() = false
     override suspend fun unlock() = false
+}
+
+private object UnavailableMemoryExport : MemoryExport {
+    override suspend fun export(): ExportOutcome = ExportOutcome.Failed
 }
 
 private object UnavailableImageStore : ImageStore {

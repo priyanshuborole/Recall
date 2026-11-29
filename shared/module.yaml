@@ -34,6 +34,8 @@ settings:
     ksp:
       processors:
         - $libs.androidx.room3.compiler
+    # JSON for export and import (memories.json).
+    serialization: json
   compose:
     enabled: true
     resources:

@@ -78,7 +78,12 @@ fun SettingsScreen(
 
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         SectionTitle("Your data")
-        ListItem(headlineContent = { Text("Export memories") }, supportingContent = { Text("Coming soon") }, colors = itemColors)
+        ListItem(
+            headlineContent = { Text("Export memories") },
+            supportingContent = { Text("A zip with your words and photos, saved where you choose") },
+            modifier = Modifier.clickable(onClick = viewModel::exportMemories),
+            colors = itemColors,
+        )
         ListItem(headlineContent = { Text("Import memories") }, supportingContent = { Text("Coming soon") }, colors = itemColors)
 
         HorizontalDivider(Modifier.padding(vertical = 8.dp))

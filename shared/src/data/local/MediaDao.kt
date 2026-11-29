@@ -14,6 +14,9 @@ interface MediaDao {
     @Query("SELECT * FROM media WHERE memoryId = :memoryId AND deletedAt IS NULL ORDER BY createdAt")
     fun observeForMemory(memoryId: String): Flow<List<MediaEntity>>
 
+    @Query("SELECT * FROM media WHERE deletedAt IS NULL ORDER BY createdAt")
+    suspend fun allActive(): List<MediaEntity>
+
     /** The first photo of each memory. SQLite returns the row that holds MIN(createdAt). */
     @Query("SELECT memoryId, fileName, MIN(createdAt) AS createdAt FROM media WHERE kind = 'PHOTO' AND deletedAt IS NULL GROUP BY memoryId")
     fun observeCovers(): Flow<List<MemoryCover>>

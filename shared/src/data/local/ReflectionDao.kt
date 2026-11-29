@@ -13,6 +13,9 @@ interface ReflectionDao {
     @Query("SELECT * FROM reflection WHERE memoryId = :memoryId AND deletedAt IS NULL ORDER BY createdAt")
     fun observeFor(memoryId: String): Flow<List<ReflectionEntity>>
 
+    @Query("SELECT * FROM reflection WHERE deletedAt IS NULL ORDER BY createdAt")
+    suspend fun allActive(): List<ReflectionEntity>
+
     @Query("UPDATE reflection SET deletedAt = :now, updatedAt = :now WHERE id = :id")
     suspend fun softDelete(id: String, now: Long)
 }
