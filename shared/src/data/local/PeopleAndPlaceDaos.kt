@@ -35,7 +35,18 @@ interface MemoryPersonDao {
         """
     )
     fun observePeopleFor(memoryId: String): Flow<List<PersonEntity>>
+
+    @Query(
+        """
+        SELECT memory_person.memoryId AS memoryId, person.id AS personId, person.name AS name
+        FROM memory_person JOIN person ON person.id = memory_person.personId
+        WHERE person.deletedAt IS NULL
+        """
+    )
+    suspend fun allLinks(): List<PersonLink>
 }
+
+data class PersonLink(val memoryId: String, val personId: String, val name: String)
 
 @Dao
 interface PlaceDao {
@@ -56,6 +67,9 @@ interface PlaceDao {
 
     @Query("SELECT memory.id AS memoryId, place.name AS name FROM memory JOIN place ON place.id = memory.placeId WHERE place.deletedAt IS NULL")
     fun observeMemoryPlaces(): Flow<List<MemoryPlace>>
+
+    @Query("SELECT * FROM place WHERE deletedAt IS NULL")
+    suspend fun allActive(): List<PlaceEntity>
 }
 
 data class MemoryPlace(val memoryId: String, val name: String)

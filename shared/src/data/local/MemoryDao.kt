@@ -56,6 +56,9 @@ interface MemoryDao {
     @Query("SELECT * FROM memory WHERE id = :id AND deletedAt IS NULL")
     fun observeById(id: String): Flow<MemoryEntity?>
 
+    @Query("SELECT * FROM memory WHERE deletedAt IS NULL ORDER BY occurredAt")
+    suspend fun allActive(): List<MemoryEntity>
+
     @Query("SELECT * FROM memory WHERE id = :id")
     suspend fun getById(id: String): MemoryEntity?
 

@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import androidx.room3.Room
 import com.zerotwodev.recall.data.KeyValueStore
 import com.zerotwodev.recall.data.SettingsRepositoryImpl
+import com.zerotwodev.recall.data.export.ExportBuilder
 import com.zerotwodev.recall.data.local.AppDatabase
 import com.zerotwodev.recall.data.local.RoomMemoryRepository
 import com.zerotwodev.recall.data.local.buildDatabase
@@ -29,6 +30,7 @@ fun createAppContainer(context: Context): AppContainer {
         reminderScheduler = AndroidReminderScheduler(appContext),
         notificationPermission = AndroidNotificationPermission(appContext),
         appLock = AndroidAppLock(appContext),
+        memoryExport = AndroidMemoryExport(appContext, ExportBuilder(database, clock)),
         clock = clock,
     )
 }
