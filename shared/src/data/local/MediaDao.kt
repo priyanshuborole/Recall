@@ -11,6 +11,10 @@ interface MediaDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun save(media: MediaEntity)
 
+    /** For import: media that is already here is left as it is. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun saveIfMissing(media: MediaEntity)
+
     @Query("SELECT * FROM media WHERE memoryId = :memoryId AND deletedAt IS NULL ORDER BY createdAt")
     fun observeForMemory(memoryId: String): Flow<List<MediaEntity>>
 

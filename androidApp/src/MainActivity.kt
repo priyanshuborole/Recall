@@ -58,8 +58,16 @@ class MainActivity : ComponentActivity() {
         memoryExport.onResult(uri)
     }
 
+    private val memoryImport: AndroidMemoryImport
+        get() = (application as RecallApp).container.memoryImport as AndroidMemoryImport
+
+    private val importPrompt = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        memoryImport.onResult(uri)
+    }
+
     override fun onDestroy() {
         appLock.attach(null)
+        memoryImport.launcher = null
         memoryExport.launcher = null
         micPermission.launcher = null
         notificationPermission.launcher = null
@@ -73,6 +81,7 @@ class MainActivity : ComponentActivity() {
         val container = (application as RecallApp).container
         appLock.attach(this)
         memoryExport.launcher = { name -> exportPrompt.launch(name) }
+        memoryImport.launcher = { importPrompt.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }
         micPermission.launcher = { micPrompt.launch(Manifest.permission.RECORD_AUDIO) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notificationPermission.launcher = { notificationPrompt.launch(Manifest.permission.POST_NOTIFICATIONS) }

@@ -84,7 +84,12 @@ fun SettingsScreen(
             modifier = Modifier.clickable(onClick = viewModel::exportMemories),
             colors = itemColors,
         )
-        ListItem(headlineContent = { Text("Import memories") }, supportingContent = { Text("Coming soon") }, colors = itemColors)
+        ListItem(
+            headlineContent = { Text("Import memories") },
+            supportingContent = { Text("Add memories from a Recall export. Nothing here is replaced.") },
+            modifier = Modifier.clickable(onClick = viewModel::importMemories),
+            colors = itemColors,
+        )
 
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         SectionTitle("About")

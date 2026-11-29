@@ -11,6 +11,9 @@ interface PersonDao {
     @Insert
     suspend fun insert(person: PersonEntity)
 
+    @Query("SELECT * FROM person WHERE id = :id")
+    suspend fun getById(id: String): PersonEntity?
+
     @Query("SELECT * FROM person WHERE name = :name COLLATE NOCASE AND deletedAt IS NULL LIMIT 1")
     suspend fun findByName(name: String): PersonEntity?
 
@@ -52,6 +55,9 @@ data class PersonLink(val memoryId: String, val personId: String, val name: Stri
 interface PlaceDao {
     @Insert
     suspend fun insert(place: PlaceEntity)
+
+    @Query("SELECT * FROM place WHERE id = :id")
+    suspend fun getById(id: String): PlaceEntity?
 
     @Query("SELECT * FROM place WHERE name = :name COLLATE NOCASE AND deletedAt IS NULL LIMIT 1")
     suspend fun findByName(name: String): PlaceEntity?

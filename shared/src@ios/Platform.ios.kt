@@ -10,6 +10,8 @@ import com.zerotwodev.recall.data.local.buildDatabase
 import com.zerotwodev.recall.domain.AudioRecorder
 import com.zerotwodev.recall.domain.AppLock
 import com.zerotwodev.recall.domain.ExportOutcome
+import com.zerotwodev.recall.domain.ImportOutcome
+import com.zerotwodev.recall.domain.MemoryImport
 import com.zerotwodev.recall.domain.MemoryExport
 import com.zerotwodev.recall.domain.MicPermission
 import com.zerotwodev.recall.domain.NotificationPermission
@@ -42,6 +44,7 @@ fun createAppContainer(): AppContainer {
         notificationPermission = UnavailableNotificationPermission,
         appLock = UnavailableAppLock,
         memoryExport = UnavailableMemoryExport,
+        memoryImport = UnavailableMemoryImport,
         clock = clock,
     )
 }
@@ -70,6 +73,10 @@ private object UnavailableAppLock : AppLock {
 
 private object UnavailableMemoryExport : MemoryExport {
     override suspend fun export(): ExportOutcome = ExportOutcome.Failed
+}
+
+private object UnavailableMemoryImport : MemoryImport {
+    override suspend fun import(): ImportOutcome = ImportOutcome.Failed
 }
 
 private object UnavailableImageStore : ImageStore {

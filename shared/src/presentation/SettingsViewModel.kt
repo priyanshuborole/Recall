@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.zerotwodev.recall.domain.AppTheme
 import com.zerotwodev.recall.domain.AppLock
 import com.zerotwodev.recall.domain.ExportOutcome
+import com.zerotwodev.recall.domain.ImportOutcome
 import com.zerotwodev.recall.domain.MemoryExport
+import com.zerotwodev.recall.domain.MemoryImport
 import com.zerotwodev.recall.domain.NotificationPermission
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -23,6 +25,7 @@ class SettingsViewModel(
     private val notificationPermission: NotificationPermission,
     private val appLock: AppLock,
     private val memoryExport: MemoryExport,
+    private val memoryImport: MemoryImport,
 ) : ViewModel() {
 
     private val _messages = Channel<String>(Channel.BUFFERED)
@@ -77,6 +80,28 @@ class SettingsViewModel(
             }
             message?.let { _messages.send(it) }
             exporting = false
+        }
+    }
+
+    private var importing = false
+
+    fun importMemories() {
+        if (importing) return
+        importing = true
+        viewModelScope.launch {
+            val message = when (val outcome = memoryImport.import()) {
+                is ImportOutcome.Restored -> buildString {
+                    append(if (outcome.restored == 1) "Restored 1 memory." else "Restored ${outcome.restored} memories.")
+                    if (outcome.alreadyHere > 0) append(" ${outcome.alreadyHere} were already here.")
+                    if (outcome.missingFiles > 0) append(" ${outcome.missingFiles} photo(s) were missing from the zip.")
+                }
+                ImportOutcome.NewerVersion -> "This export is from a newer version of Recall. Update the app, then try again."
+                ImportOutcome.NotAnExport -> "That file isn't a Recall export."
+                ImportOutcome.Cancelled -> null
+                ImportOutcome.Failed -> "The import couldn't be finished. Nothing was changed."
+            }
+            message?.let { _messages.send(it) }
+            importing = false
         }
     }
 }
