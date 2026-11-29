@@ -22,12 +22,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zerotwodev.recall.AppContainer
+import com.zerotwodev.recall.presentation.BigMomentViewModel
 import com.zerotwodev.recall.presentation.CaptureReviewViewModel
 import com.zerotwodev.recall.presentation.HomeViewModel
 import com.zerotwodev.recall.presentation.MemoryDetailViewModel
 import com.zerotwodev.recall.presentation.SettingsViewModel
 import com.zerotwodev.recall.presentation.TimelineViewModel
 import com.zerotwodev.recall.presentation.VoiceCaptureViewModel
+import com.zerotwodev.recall.ui.bigmoment.BigMomentScreen
 import com.zerotwodev.recall.ui.capture.CaptureReviewScreen
 import com.zerotwodev.recall.ui.detail.MemoryDetailScreen
 import com.zerotwodev.recall.ui.home.HomeScreen
@@ -49,6 +51,7 @@ sealed interface Screen {
     data class Detail(val memoryId: String) : Screen
     data class CaptureReview(val memoryId: String) : Screen
     data class EditMemory(val memoryId: String) : Screen
+    data object BigMoment : Screen
 }
 
 /**
@@ -160,7 +163,16 @@ fun App(
                         imageStore = container.imageStore,
                         onSeeAll = { navigator.switchTab(Screen.Timeline) },
                         onReview = { navigator.open(Screen.CaptureReview(it)) },
+                        onBigMoment = { navigator.open(Screen.BigMoment) },
                         onMessage = showMessage,
+                    )
+                    Screen.BigMoment -> BigMomentScreen(
+                        viewModel = viewModel { BigMomentViewModel(container.memoryRepository) },
+                        onClose = { navigator.back() },
+                        onSaved = { id ->
+                            navigator.back()
+                            navigator.open(Screen.CaptureReview(id))
+                        },
                     )
                     is Screen.EditMemory -> CaptureReviewScreen(
                         viewModel = viewModel(key = "edit-${current.memoryId}") {

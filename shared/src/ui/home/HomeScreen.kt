@@ -56,6 +56,7 @@ fun HomeScreen(
     onOpenMemory: (String) -> Unit,
     onSeeAll: () -> Unit,
     onReview: (String) -> Unit,
+    onBigMoment: () -> Unit,
     onMessage: (String) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -80,6 +81,8 @@ fun HomeScreen(
                 Greeting()
                 Spacer(Modifier.height(18.dp))
                 PromptCard()
+                Spacer(Modifier.height(10.dp))
+                BigMomentCard(onBigMoment)
 
                 state.onThisDay?.let { memory ->
                     Spacer(Modifier.height(12.dp))
@@ -149,6 +152,30 @@ private fun Greeting() {
                 Icon(RecallIcons.Lock, contentDescription = null, modifier = Modifier.size(12.dp))
                 Text("On device", style = MaterialTheme.typography.labelMedium)
             }
+        }
+    }
+}
+
+/** Entry to Big Moment mode, for the days that deserve more than 15 seconds. */
+@Composable
+private fun BigMomentCard(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Something big happened?", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Take a few minutes and capture it properly.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text("›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
