@@ -1,0 +1,6 @@
+<resources>
+    <color name="recall_widget_bg">#2A221C</color>
+    <color name="recall_widget_accent">#E0855F</color>
+    <color name="recall_widget_on_accent">#1E1814</color>
+    <color name="recall_widget_text">#F2E8DB</color>
+</resources>

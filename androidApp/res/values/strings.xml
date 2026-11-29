@@ -1,3 +1,6 @@
 <resources>
     <string name="app_name">Recall</string>
+    <string name="widget_mic_description">Open Recall to capture a memory</string>
+    <string name="widget_question_description">Tonight’s question, one tap from Recall</string>
+    <string name="widget_question">One thing worth remembering today?</string>
 </resources>
