@@ -39,7 +39,8 @@ class AndroidAppLock(private val context: Context) : AppLock {
             }
             val cancel = CancellationSignal()
             continuation.invokeOnCancellation { cancel.cancel() }
-            builder.build().authenticate(
+            try {
+                builder.build().authenticate(
                 cancel,
                 host.mainExecutor,
                 object : BiometricPrompt.AuthenticationCallback() {
@@ -52,7 +53,11 @@ class AndroidAppLock(private val context: Context) : AppLock {
                     }
                     // A failed fingerprint try keeps the prompt open, so there is nothing to do here.
                 },
-            )
+                )
+            } catch (_: SecurityException) {
+                // Without the permission the prompt can't open. Stay locked rather than crash.
+                if (continuation.isActive) continuation.resume(false)
+            }
         }
     }
 }
