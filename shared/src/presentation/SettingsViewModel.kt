@@ -9,6 +9,7 @@ import com.zerotwodev.recall.domain.ImportOutcome
 import com.zerotwodev.recall.domain.LockAfter
 import com.zerotwodev.recall.domain.MemoryExport
 import com.zerotwodev.recall.domain.MemoryImport
+import com.zerotwodev.recall.domain.ModelDownload
 import com.zerotwodev.recall.domain.ModelStatus
 import com.zerotwodev.recall.domain.NotificationPermission
 import com.zerotwodev.recall.domain.OnDeviceModel
@@ -42,12 +43,36 @@ class SettingsViewModel(
         viewModelScope.launch {
             val status = model?.status() ?: ModelStatus.UNAVAILABLE
             _modelStatus.value = status
-            if (status == ModelStatus.NEEDS_DOWNLOAD && repository.settings.value.suggestionsEnabled) model?.prepareInBackground()
+            // Turned on earlier but the download didn't finish (app closed or updated): carry on.
+            if (status != ModelStatus.READY && status != ModelStatus.UNAVAILABLE && repository.settings.value.suggestionsEnabled) {
+                model?.startDownload()
+            }
+        }
+        model?.download?.let { downloads ->
+            viewModelScope.launch {
+                downloads.collect { step ->
+                    when (step) {
+                        ModelDownload.Done -> _modelStatus.value = model.status()
+                        ModelDownload.Failed -> if (repository.settings.value.suggestionsEnabled) {
+                            repository.setSuggestionsEnabled(false)
+                            _messages.send("The AI model didn't finish downloading. Check your connection and try again.")
+                        }
+                        else -> Unit
+                    }
+                }
+            }
         }
     }
 
+    /** The one-time model download, for the progress bar. */
+    val modelDownload: StateFlow<ModelDownload> = model?.download ?: MutableStateFlow(ModelDownload.Idle)
+
+    /** Turning it on fetches the phone's model first if it isn't there yet. */
     fun setSuggestionsEnabled(enabled: Boolean) {
-        viewModelScope.launch { repository.setSuggestionsEnabled(enabled) }
+        viewModelScope.launch {
+            repository.setSuggestionsEnabled(enabled)
+            if (enabled && _modelStatus.value != ModelStatus.READY) model?.startDownload()
+        }
     }
 
     private val _messages = Channel<String>(Channel.BUFFERED)

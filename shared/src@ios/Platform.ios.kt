@@ -13,7 +13,10 @@ import com.zerotwodev.recall.domain.ImportOutcome
 import com.zerotwodev.recall.domain.MemoryImport
 import com.zerotwodev.recall.domain.MemoryExport
 import com.zerotwodev.recall.domain.MicPermission
+import com.zerotwodev.recall.domain.ModelDownload
 import com.zerotwodev.recall.domain.ModelStatus
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import com.zerotwodev.recall.domain.OnDeviceModel
 import com.zerotwodev.recall.domain.NotificationPermission
 import com.zerotwodev.recall.domain.ReminderScheduler
@@ -80,7 +83,8 @@ private object UnavailableAppLock : AppLock {
 // Apple's Foundation Models (iOS 26, Apple Intelligence phones) goes here when iOS work resumes.
 private object UnavailableOnDeviceModel : OnDeviceModel {
     override suspend fun status() = ModelStatus.UNAVAILABLE
-    override fun prepareInBackground() = Unit
+    override val download: StateFlow<ModelDownload> = MutableStateFlow(ModelDownload.Idle)
+    override fun startDownload() = Unit
     override suspend fun generate(prompt: String): String? = null
 }
 

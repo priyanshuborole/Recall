@@ -48,8 +48,6 @@ data class CaptureReviewUiState(
 sealed interface SuggestionsUi {
     data object Hidden : SuggestionsUi
     data object Working : SuggestionsUi
-    /** The phone is still fetching its model. */
-    data object Preparing : SuggestionsUi
     data class Ready(val suggestions: MemorySuggestions) : SuggestionsUi
 }
 
@@ -134,13 +132,8 @@ class CaptureReviewViewModel(
             val wantTitle = memory.title == titleFrom(memory.body)
             val wantMood = memory.mood == null
             if (!fromVoice && !wantTitle && !wantMood) return@launch
-            val status = model.status()
-            if (status == ModelStatus.UNAVAILABLE) return@launch
-            if (status != ModelStatus.READY) {
-                model.prepareInBackground()
-                _suggestions.value = SuggestionsUi.Preparing
-                return@launch
-            }
+            // Settings owns the download; here the model is either ready or quietly skipped.
+            if (model.status() != ModelStatus.READY) return@launch
             _suggestions.value = SuggestionsUi.Working
             // A small on-device model answers in seconds; never leave the card spinning.
             val reply = withTimeoutOrNull(GENERATE_TIMEOUT_MS) { model.generate(SuggestionPrompt.build(text, fromVoice)) }

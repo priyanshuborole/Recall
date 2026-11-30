@@ -7,6 +7,7 @@ import com.google.mlkit.genai.prompt.Generation
 import com.google.mlkit.genai.prompt.GenerativeModel
 import com.google.mlkit.genai.prompt.TextPart
 import com.google.mlkit.genai.prompt.generateContentRequest
+import com.zerotwodev.recall.domain.ModelDownload
 import com.zerotwodev.recall.domain.ModelStatus
 import com.zerotwodev.recall.domain.OnDeviceModel
 import kotlinx.coroutines.CancellationException
@@ -15,12 +16,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /** Gemini Nano through ML Kit's Prompt API. Runs in Android's AICore; nothing goes to a server. */
 class AndroidOnDeviceModel : OnDeviceModel {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private var download: Job? = null
+    private var job: Job? = null
 
     private val model: GenerativeModel? by lazy {
         try {
@@ -48,18 +51,49 @@ class AndroidOnDeviceModel : OnDeviceModel {
         }
     }
 
-    override fun prepareInBackground() {
-        if (download?.isActive == true) return
+    private val _download = MutableStateFlow<ModelDownload>(ModelDownload.Idle)
+    override val download: StateFlow<ModelDownload> = _download.asStateFlow()
+
+    override fun startDownload() {
+        if (job?.isActive == true) return
         val client = model ?: return
-        download = scope.launch {
-            if (status() != ModelStatus.NEEDS_DOWNLOAD) return@launch
+        job = scope.launch {
+            // DOWNLOADING too: a download cut short (say, by an app update) is picked up again this way.
+            val status = status()
+            Log.i(TAG, "Download asked, status $status")
+            if (status == ModelStatus.READY) {
+                _download.value = ModelDownload.Done
+                return@launch
+            }
+            if (status == ModelStatus.UNAVAILABLE) {
+                _download.value = ModelDownload.Failed
+                return@launch
+            }
+            _download.value = ModelDownload.Running(null)
+            var total = 0L
             try {
-                val end = client.download().first { it is DownloadStatus.DownloadCompleted || it is DownloadStatus.DownloadFailed }
-                Log.i(TAG, "Model download ended: $end")
+                client.download().collect { step ->
+                    when (step) {
+                        is DownloadStatus.DownloadStarted -> total = step.bytesToDownload
+                        is DownloadStatus.DownloadProgress -> _download.value = ModelDownload.Running(
+                            if (total > 0) (step.totalBytesDownloaded.toFloat() / total).coerceIn(0f, 1f) else null,
+                        )
+                        is DownloadStatus.DownloadCompleted -> _download.value = ModelDownload.Done
+                        is DownloadStatus.DownloadFailed -> {
+                            Log.w(TAG, "Model download failed", step.e)
+                            _download.value = ModelDownload.Failed
+                        }
+                        else -> Unit
+                    }
+                }
+                if (_download.value is ModelDownload.Running) {
+                    _download.value = if (status() == ModelStatus.READY) ModelDownload.Done else ModelDownload.Failed
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "Model download failed", e)
+                _download.value = ModelDownload.Failed
             }
         }
     }

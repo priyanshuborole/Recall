@@ -72,7 +72,8 @@ data class UserSettings(
     val theme: AppTheme = AppTheme.WARM,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val lockAfter: LockAfter = LockAfter.PHONE_LOCK,
-    val suggestionsEnabled: Boolean = true,
+    /** Off until the person turns it on, since it may mean a large one-time download. */
+    val suggestionsEnabled: Boolean = false,
 )
 
 /** When app lock asks again after you leave Recall. [awayMs] is null for "when the phone locks". */

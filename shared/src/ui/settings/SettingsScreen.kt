@@ -3,6 +3,10 @@ package com.zerotwodev.recall.ui.settings
 import androidx.compose.foundation.clickable
 import com.zerotwodev.recall.domain.LockAfter
 import com.zerotwodev.recall.domain.ModelStatus
+import com.zerotwodev.recall.domain.ModelDownload
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.RadioButton
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,6 +47,7 @@ fun SettingsScreen(
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val modelStatus by viewModel.modelStatus.collectAsStateWithLifecycle()
+    val modelDownload by viewModel.modelDownload.collectAsStateWithLifecycle()
     var pickTime by remember { mutableStateOf(false) }
     var pickLockAfter by remember { mutableStateOf(false) }
     val itemColors = ListItemDefaults.colors(containerColor = Color.Transparent)
@@ -85,16 +90,19 @@ fun SettingsScreen(
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         SectionTitle("Suggestions")
         val available = modelStatus != null && modelStatus != ModelStatus.UNAVAILABLE
+        val downloading = settings.suggestionsEnabled && modelDownload is ModelDownload.Running
         ListItem(
             headlineContent = { Text("Suggest on this phone") },
             supportingContent = {
                 Text(
-                    when (modelStatus) {
-                        null -> "Checking this phone…"
-                        ModelStatus.READY -> "Tidy voice notes and suggest a mood and title. Uses your phone’s own AI; nothing leaves it."
-                        ModelStatus.NEEDS_DOWNLOAD, ModelStatus.DOWNLOADING ->
-                            "Tidy voice notes and suggest a mood and title. Your phone downloads its AI model once, then it all stays on the phone."
-                        ModelStatus.UNAVAILABLE -> "This phone doesn’t have a built-in AI model, so Recall works without suggestions."
+                    when {
+                        modelStatus == null -> "Checking this phone…"
+                        !available -> "This phone doesn’t have a built-in AI model, so Recall works without suggestions."
+                        modelStatus == ModelStatus.READY ->
+                            "Tidy voice notes and suggest a mood and title, using your phone’s own AI. Nothing leaves your phone."
+                        else ->
+                            "Tidy voice notes and suggest a mood and title, using your phone’s own AI. Nothing leaves your phone. " +
+                                "Turning it on downloads the model once; Wi-Fi is best."
                     },
                 )
             },
@@ -107,6 +115,28 @@ fun SettingsScreen(
             },
             colors = itemColors,
         )
+        if (downloading) {
+            val fraction = (modelDownload as ModelDownload.Running).fraction
+            Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+                Text(
+                    if (fraction == null) "Downloading your phone’s AI model…" else "Downloading your phone’s AI model · ${(fraction * 100).toInt()}%",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                if (fraction == null) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                } else {
+                    LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                }
+                Text(
+                    "You can leave this screen. It keeps going.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+        }
 
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         SectionTitle("Appearance")
