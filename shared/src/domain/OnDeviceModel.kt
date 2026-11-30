@@ -10,6 +10,8 @@ sealed interface ModelDownload {
     data object Idle : ModelDownload
     /** [fraction] is null until the phone says how big the download is. */
     data class Running(val fraction: Float?) : ModelDownload
+    /** The phone holds big downloads until it's on Wi-Fi that isn't metered. */
+    data object WaitingForWifi : ModelDownload
     data object Done : ModelDownload
     data object Failed : ModelDownload
 }

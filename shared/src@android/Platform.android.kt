@@ -33,7 +33,7 @@ fun createAppContainer(context: Context): AppContainer {
         appLock = AndroidAppLock(appContext),
         memoryExport = AndroidMemoryExport(appContext, ExportBuilder(database, clock)),
         memoryImport = AndroidMemoryImport(appContext, ImportApplier(database, clock)),
-        onDeviceModel = AndroidOnDeviceModel(),
+        onDeviceModel = AndroidOnDeviceModel(appContext),
         clock = clock,
     )
 }

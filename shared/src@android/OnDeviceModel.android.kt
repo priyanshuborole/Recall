@@ -1,5 +1,7 @@
 package com.zerotwodev.recall
 
+import android.content.Context
+import android.net.ConnectivityManager
 import android.util.Log
 import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
@@ -21,7 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Gemini Nano through ML Kit's Prompt API. Runs in Android's AICore; nothing goes to a server. */
-class AndroidOnDeviceModel : OnDeviceModel {
+class AndroidOnDeviceModel(private val context: Context) : OnDeviceModel {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
 
@@ -69,12 +71,16 @@ class AndroidOnDeviceModel : OnDeviceModel {
                 _download.value = ModelDownload.Failed
                 return@launch
             }
-            _download.value = ModelDownload.Running(null)
+            // Android's AI service only fetches the model on unmetered networks, so say so instead of a bare spinner.
+            _download.value = if (onMeteredNetwork()) ModelDownload.WaitingForWifi else ModelDownload.Running(null)
             var total = 0L
             try {
                 client.download().collect { step ->
                     when (step) {
-                        is DownloadStatus.DownloadStarted -> total = step.bytesToDownload
+                        is DownloadStatus.DownloadStarted -> {
+                            total = step.bytesToDownload
+                            _download.value = ModelDownload.Running(null)
+                        }
                         is DownloadStatus.DownloadProgress -> _download.value = ModelDownload.Running(
                             if (total > 0) (step.totalBytesDownloaded.toFloat() / total).coerceIn(0f, 1f) else null,
                         )
@@ -86,7 +92,7 @@ class AndroidOnDeviceModel : OnDeviceModel {
                         else -> Unit
                     }
                 }
-                if (_download.value is ModelDownload.Running) {
+                if (_download.value is ModelDownload.Running || _download.value is ModelDownload.WaitingForWifi) {
                     _download.value = if (status() == ModelStatus.READY) ModelDownload.Done else ModelDownload.Failed
                 }
             } catch (e: CancellationException) {
@@ -113,6 +119,12 @@ class AndroidOnDeviceModel : OnDeviceModel {
             Log.w(TAG, "Model couldn't answer", e)
             null
         }
+    }
+
+    private fun onMeteredNetwork(): Boolean = try {
+        context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered ?: false
+    } catch (_: SecurityException) {
+        false
     }
 
     private companion object {

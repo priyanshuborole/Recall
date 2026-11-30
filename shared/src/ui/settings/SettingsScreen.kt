@@ -91,6 +91,15 @@ fun SettingsScreen(
         SectionTitle("Suggestions")
         val available = modelStatus != null && modelStatus != ModelStatus.UNAVAILABLE
         val downloading = settings.suggestionsEnabled && modelDownload is ModelDownload.Running
+        if (settings.suggestionsEnabled && modelDownload is ModelDownload.WaitingForWifi) {
+            Text(
+                "Waiting for Wi-Fi. Your phone only downloads its AI model on Wi-Fi that isn’t marked as metered " +
+                    "(a phone hotspot usually is). It starts on its own once you’re on one.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
+            )
+        }
         ListItem(
             headlineContent = { Text("Suggest on this phone") },
             supportingContent = {
