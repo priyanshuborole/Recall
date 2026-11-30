@@ -1,6 +1,9 @@
 package com.zerotwodev.recall.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -20,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zerotwodev.recall.AppContainer
@@ -99,7 +103,7 @@ fun App(
     // The saved theme and mode drive the whole app; changing them on Appearance recolours it instantly.
     val settings by container.settingsRepository.settings.collectAsState()
 
-    val appLockState = rememberAppLockState(settings.appLockEnabled, container.clock)
+    val appLockState = rememberAppLockState(settings.appLockEnabled, settings.lockAfter, container.clock, container.appLock)
 
     RecallTheme(theme = settings.theme, darkTheme = settings.themeMode.isDark()) {
         if (!settings.onboardingDone) {
@@ -153,8 +157,19 @@ fun App(
                 }
             },
         ) { padding ->
+            // The memory screen draws its photo behind the status bar, so it gets no top padding here.
+            val direction = LocalLayoutDirection.current
+            val applied = if (current is Screen.Detail) {
+                PaddingValues(
+                    start = padding.calculateStartPadding(direction),
+                    end = padding.calculateEndPadding(direction),
+                    bottom = padding.calculateBottomPadding(),
+                )
+            } else {
+                padding
+            }
             // Consuming the bar insets here lets screens add imePadding without counting the nav bar twice.
-            Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+            Box(Modifier.fillMaxSize().padding(applied).consumeWindowInsets(applied)) {
                 when (current) {
                     Screen.Home -> HomeScreen(
                         viewModel = viewModel { HomeViewModel(container.memoryRepository, container.photoPicker, container.clock) },

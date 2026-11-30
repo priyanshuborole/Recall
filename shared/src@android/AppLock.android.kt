@@ -2,7 +2,10 @@ package com.zerotwodev.recall
 
 import android.app.Activity
 import android.app.KeyguardManager
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.hardware.biometrics.BiometricManager.Authenticators
 import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
@@ -15,6 +18,25 @@ import kotlin.coroutines.resume
 /** The system prompt offers fingerprint or face when set up, and the phone's PIN, pattern or password. */
 class AndroidAppLock(private val context: Context) : AppLock {
     private var activity = WeakReference<Activity>(null)
+
+    @Volatile
+    private var screenOffAt: Long? = null
+
+    init {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                screenOffAt = System.currentTimeMillis()
+            }
+        }
+        val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            context.registerReceiver(receiver, filter)
+        }
+    }
+
+    override fun lastScreenOffAt(): Long? = screenOffAt
 
     fun attach(activity: Activity?) {
         this.activity = WeakReference(activity)

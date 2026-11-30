@@ -63,6 +63,7 @@ import com.zerotwodev.recall.ui.ImageStore
 import com.zerotwodev.recall.ui.PhotoThumbnail
 import com.zerotwodev.recall.ui.RecallIcons
 import com.zerotwodev.recall.ui.components.MoodChip
+import com.zerotwodev.recall.ui.components.keepAboveKeyboard
 import com.zerotwodev.recall.ui.theme.colors
 
 private enum class ReviewSheet { MOOD, PEOPLE, PLACE }
@@ -306,6 +307,7 @@ private fun BodyField(memoryId: String, saved: String, onChange: (String) -> Uni
         Modifier
             .padding(top = 6.dp)
             .fillMaxWidth()
+            .keepAboveKeyboard(body)
             .heightIn(min = 120.dp)
             .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)
             .padding(12.dp),

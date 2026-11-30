@@ -71,6 +71,7 @@ private object UnavailableNotificationPermission : NotificationPermission {
 private object UnavailableAppLock : AppLock {
     override fun canLock() = false
     override suspend fun unlock() = false
+    override fun lastScreenOffAt(): Long? = null
 }
 
 private object UnavailableMemoryExport : MemoryExport {

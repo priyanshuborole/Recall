@@ -1,6 +1,11 @@
 package com.zerotwodev.recall.ui.settings
 
 import androidx.compose.foundation.clickable
+import com.zerotwodev.recall.domain.LockAfter
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.RadioButton
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -37,6 +42,7 @@ fun SettingsScreen(
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     var pickTime by remember { mutableStateOf(false) }
+    var pickLockAfter by remember { mutableStateOf(false) }
     val itemColors = ListItemDefaults.colors(containerColor = Color.Transparent)
     LaunchedEffect(viewModel) { viewModel.messages.collect { onMessage(it) } }
 
@@ -61,10 +67,18 @@ fun SettingsScreen(
         SectionTitle("Privacy")
         ListItem(
             headlineContent = { Text("App lock") },
-            supportingContent = { Text("Ask for your fingerprint or phone PIN when you come back") },
+            supportingContent = { Text("Ask for your fingerprint or phone PIN to open Recall") },
             trailingContent = { Switch(checked = settings.appLockEnabled, onCheckedChange = viewModel::setAppLockEnabled) },
             colors = itemColors,
         )
+        if (settings.appLockEnabled) {
+            ListItem(
+                headlineContent = { Text("Lock again") },
+                supportingContent = { Text(settings.lockAfter.label) },
+                modifier = Modifier.clickable { pickLockAfter = true },
+                colors = itemColors,
+            )
+        }
 
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         SectionTitle("Appearance")
@@ -97,6 +111,33 @@ fun SettingsScreen(
             headlineContent = { Text("Your memories stay on this device") },
             supportingContent = { Text("Nothing is sent to our servers.") },
             colors = itemColors,
+        )
+    }
+
+    if (pickLockAfter) {
+        AlertDialog(
+            onDismissRequest = { pickLockAfter = false },
+            title = { Text("Lock again") },
+            text = {
+                Column {
+                    LockAfter.entries.forEach { option ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    viewModel.setLockAfter(option)
+                                    pickLockAfter = false
+                                }
+                                .padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = settings.lockAfter == option, onClick = null)
+                            Text(option.label, modifier = Modifier.padding(start = 12.dp))
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { pickLockAfter = false }) { Text("Close") } },
         )
     }
 

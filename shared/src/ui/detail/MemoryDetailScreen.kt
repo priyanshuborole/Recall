@@ -1,6 +1,14 @@
 package com.zerotwodev.recall.ui.detail
 
 import androidx.compose.foundation.BorderStroke
+import com.zerotwodev.recall.ui.SystemBars
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.background
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.imePadding
 import com.zerotwodev.recall.domain.isHard
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -66,6 +74,7 @@ import com.zerotwodev.recall.ui.PhotoThumbnail
 import com.zerotwodev.recall.ui.RecallIcons
 import com.zerotwodev.recall.ui.capture.PersonInitial
 import com.zerotwodev.recall.ui.components.MoodChip
+import com.zerotwodev.recall.ui.components.keepAboveKeyboard
 import com.zerotwodev.recall.util.toFullDateTime
 
 /** Board 7: photo header when there is one, then date, title, chips, more photos and the words. */
@@ -132,8 +141,17 @@ private fun MemoryContent(
 ) {
     val memory = details.memory
     val header = details.photos.firstOrNull()
+    val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val scroll = rememberScrollState()
+    val headerHeight = 236.dp + statusBar
+    val density = LocalDensity.current
+    // Once the photo has scrolled up under the status bar, the bar gets a solid background and dark icons again.
+    val pastPhoto = header == null || with(density) { scroll.value >= (headerHeight - statusBar).toPx() }
+    LaunchedEffect(pastPhoto) { SystemBars.lightStatusIcons = if (pastPhoto) null else true }
+    DisposableEffect(Unit) { onDispose { SystemBars.lightStatusIcons = null } }
+
     val buttons: @Composable () -> Unit = {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp)) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp + statusBar, bottom = 16.dp)) {
             RoundButton(RecallIcons.Back, "Back", onBack)
             Box(Modifier.weight(1f))
             MoreMenu(isHidden = memory.isHidden, onEdit = onEdit, onToggleHidden = onToggleHidden, onDelete = onDelete)
@@ -141,15 +159,23 @@ private fun MemoryContent(
     }
 
     // imePadding shrinks the scroll area above the keyboard, so a focused box scrolls into view.
-    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())) {
+    Box(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().imePadding().verticalScroll(scroll)) {
         if (header != null) {
-            Box(Modifier.fillMaxWidth().height(236.dp)) {
+            Box(Modifier.fillMaxWidth().height(headerHeight)) {
                 PhotoThumbnail(
                     header.fileName,
                     imageStore,
                     Modifier.fillMaxSize(),
                     maxSidePx = 1280,
                     shape = RectangleShape,
+                )
+                // A soft shade at the top keeps the clock and icons readable on any photo.
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(statusBar + 88.dp)
+                        .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent))),
                 )
                 buttons()
             }
@@ -204,6 +230,14 @@ private fun MemoryContent(
             }
             LookingBack(details.reflections, onAddReflection)
         }
+    }
+    // Solid behind the status bar once the photo is gone, so text scrolling up doesn't show through.
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(statusBar)
+            .background(if (pastPhoto) MaterialTheme.colorScheme.background else Color.Transparent),
+    )
     }
 }
 
@@ -294,6 +328,7 @@ private fun LookingBack(reflections: List<Reflection>, onAdd: (String) -> Unit) 
         Row(
             Modifier
                 .fillMaxWidth()
+                .keepAboveKeyboard(draft)
                 .heightIn(min = 44.dp)
                 .drawBehind {
                     drawRoundRect(
@@ -340,6 +375,7 @@ private fun WhatILearned(memoryId: String, saved: String, onChange: (String) -> 
         Box(
             Modifier
                 .fillMaxWidth()
+                .keepAboveKeyboard(text)
                 .heightIn(min = 72.dp)
                 .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)
                 .padding(12.dp),

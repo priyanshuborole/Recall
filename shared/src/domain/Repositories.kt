@@ -68,7 +68,16 @@ data class UserSettings(
     val onboardingDone: Boolean = false,
     val theme: AppTheme = AppTheme.WARM,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val lockAfter: LockAfter = LockAfter.PHONE_LOCK,
 )
+
+/** When app lock asks again after you leave Recall. [awayMs] is null for "when the phone locks". */
+enum class LockAfter(val label: String, val awayMs: Long?) {
+    IMMEDIATELY("Immediately", 0),
+    ONE_MINUTE("After 1 minute", 60_000),
+    FIVE_MINUTES("After 5 minutes", 300_000),
+    PHONE_LOCK("When phone locks", null),
+}
 
 interface SettingsRepository {
     /** A StateFlow so the first frame already uses the saved theme (no flash of the default). */
@@ -76,6 +85,7 @@ interface SettingsRepository {
     suspend fun setReminderEnabled(enabled: Boolean)
     suspend fun setReminderMinuteOfDay(minuteOfDay: Int)
     suspend fun setAppLockEnabled(enabled: Boolean)
+    suspend fun setLockAfter(lockAfter: LockAfter)
     suspend fun setOnboardingDone()
     suspend fun setTheme(theme: AppTheme)
     suspend fun setThemeMode(mode: ThemeMode)

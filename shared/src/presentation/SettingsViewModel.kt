@@ -6,6 +6,7 @@ import com.zerotwodev.recall.domain.AppTheme
 import com.zerotwodev.recall.domain.AppLock
 import com.zerotwodev.recall.domain.ExportOutcome
 import com.zerotwodev.recall.domain.ImportOutcome
+import com.zerotwodev.recall.domain.LockAfter
 import com.zerotwodev.recall.domain.MemoryExport
 import com.zerotwodev.recall.domain.MemoryImport
 import com.zerotwodev.recall.domain.NotificationPermission
@@ -54,6 +55,10 @@ class SettingsViewModel(
             }
             if (appLock.unlock()) repository.setAppLockEnabled(enabled)
         }
+    }
+
+    fun setLockAfter(lockAfter: LockAfter) {
+        viewModelScope.launch { repository.setLockAfter(lockAfter) }
     }
 
     fun setTheme(theme: AppTheme) {

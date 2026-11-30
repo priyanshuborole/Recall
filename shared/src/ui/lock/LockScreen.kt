@@ -39,21 +39,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.zerotwodev.recall.domain.AppLock
+import com.zerotwodev.recall.domain.LockAfter
+import com.zerotwodev.recall.domain.shouldLockOnReturn
 import com.zerotwodev.recall.ui.RecallIcons
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 
-/** Coming back after this long locks the app again. Short trips, like the photo picker, don't. */
-private const val LOCK_AFTER_MS = 30_000L
+/**
+ * Recall opening its own screens (photo picker, file chooser, permission prompts) sends it to the background
+ * for a moment. The platform sets this just before, so coming back doesn't count as leaving.
+ */
+object AppLockGrace {
+    var openingOwnScreen = false
+}
 
 @Stable
 class AppLockState(locked: Boolean) {
     var locked by mutableStateOf(locked)
 }
 
-/** Locked when the app starts, and again after it has been in the background for 30 seconds. */
+/** Locked when the app starts, and again on return according to [lockAfter]. */
 @Composable
-fun rememberAppLockState(enabled: Boolean, clock: Clock): AppLockState {
+fun rememberAppLockState(enabled: Boolean, lockAfter: LockAfter, clock: Clock, appLock: AppLock): AppLockState {
     var lockedSaved by rememberSaveable { mutableStateOf(true) }
     var backgroundAt by rememberSaveable { mutableLongStateOf(0L) }
     val state = remember { AppLockState(lockedSaved) }
@@ -61,9 +69,14 @@ fun rememberAppLockState(enabled: Boolean, clock: Clock): AppLockState {
 
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { backgroundAt = clock.now().toEpochMilliseconds() }
     LifecycleEventEffect(Lifecycle.Event.ON_START) {
-        val away = clock.now().toEpochMilliseconds() - backgroundAt
-        if (enabled && backgroundAt > 0 && away >= LOCK_AFTER_MS) state.locked = true
+        val leftAt = backgroundAt
+        val ownScreen = AppLockGrace.openingOwnScreen
+        AppLockGrace.openingOwnScreen = false
         backgroundAt = 0L
+        if (!enabled || leftAt == 0L) return@LifecycleEventEffect
+        val screenOff = appLock.lastScreenOffAt()?.let { it >= leftAt } == true
+        val away = clock.now().toEpochMilliseconds() - leftAt
+        if (shouldLockOnReturn(lockAfter, away, screenOff, ownScreen)) state.locked = true
     }
     // Turning the lock on from Settings shouldn't lock the app straight away.
     LaunchedEffect(enabled) { if (!enabled) state.locked = false }

@@ -1,6 +1,7 @@
 package com.zerotwodev.recall.data
 
 import com.zerotwodev.recall.domain.AppTheme
+import com.zerotwodev.recall.domain.LockAfter
 import com.zerotwodev.recall.domain.SettingsRepository
 import com.zerotwodev.recall.domain.ThemeMode
 import com.zerotwodev.recall.domain.UserSettings
@@ -33,6 +34,11 @@ class SettingsRepositoryImpl(
         state.update { it.copy(appLockEnabled = enabled) }
     }
 
+    override suspend fun setLockAfter(lockAfter: LockAfter) {
+        store.putString(LOCK_AFTER, lockAfter.name)
+        state.update { it.copy(lockAfter = lockAfter) }
+    }
+
     override suspend fun setOnboardingDone() {
         store.putBoolean(ONBOARDING_DONE, true)
         state.update { it.copy(onboardingDone = true) }
@@ -60,6 +66,8 @@ class SettingsRepositoryImpl(
             // Unknown saved values (e.g. a theme removed in a later version) fall back to the default.
             theme = AppTheme.entries.firstOrNull { it.name == themeName } ?: defaults.theme,
             themeMode = ThemeMode.entries.firstOrNull { it.name == modeName } ?: defaults.themeMode,
+            lockAfter = store.getString(LOCK_AFTER, defaults.lockAfter.name)
+                .let { name -> LockAfter.entries.firstOrNull { it.name == name } } ?: defaults.lockAfter,
         )
     }
 
@@ -67,6 +75,7 @@ class SettingsRepositoryImpl(
         const val REMINDER_ENABLED = "reminder_enabled"
         const val REMINDER_MINUTE = "reminder_minute_of_day"
         const val APP_LOCK = "app_lock_enabled"
+        const val LOCK_AFTER = "lock_after"
         const val ONBOARDING_DONE = "onboarding_done"
         const val THEME = "theme"
         const val THEME_MODE = "theme_mode"

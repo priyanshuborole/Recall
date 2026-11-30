@@ -23,6 +23,8 @@ import com.zerotwodev.recall.domain.MAX_PHOTOS_AT_ONCE
 import com.zerotwodev.recall.domain.ThemeMode
 import com.zerotwodev.recall.ui.App
 import com.zerotwodev.recall.ui.Navigator
+import com.zerotwodev.recall.ui.SystemBars
+import com.zerotwodev.recall.ui.lock.AppLockGrace
 import com.zerotwodev.recall.ui.theme.isDark
 import com.zerotwodev.recall.ui.theme.windowBackgroundColor
 
@@ -80,13 +82,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val container = (application as RecallApp).container
         appLock.attach(this)
-        memoryExport.launcher = { name -> exportPrompt.launch(name) }
-        memoryImport.launcher = { importPrompt.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }
-        micPermission.launcher = { micPrompt.launch(Manifest.permission.RECORD_AUDIO) }
+        memoryExport.launcher = { name -> AppLockGrace.openingOwnScreen = true; exportPrompt.launch(name) }
+        memoryImport.launcher = { AppLockGrace.openingOwnScreen = true; importPrompt.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }
+        micPermission.launcher = { AppLockGrace.openingOwnScreen = true; micPrompt.launch(Manifest.permission.RECORD_AUDIO) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            notificationPermission.launcher = { notificationPrompt.launch(Manifest.permission.POST_NOTIFICATIONS) }
+            notificationPermission.launcher = { AppLockGrace.openingOwnScreen = true; notificationPrompt.launch(Manifest.permission.POST_NOTIFICATIONS) }
         }
         photoPicker.launcher = {
+            AppLockGrace.openingOwnScreen = true
             photoPrompt.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
         setContent {
@@ -98,13 +101,16 @@ class MainActivity : ComponentActivity() {
             val settings by container.settingsRepository.settings.collectAsState()
             val dark = settings.themeMode.isDark()
             val windowColor = windowBackgroundColor(settings.theme, dark).toArgb()
-            DisposableEffect(dark, windowColor) {
+            // A screen showing a photo behind the status bar can ask for light icons.
+            val lightStatusIcons = SystemBars.lightStatusIcons == true
+            DisposableEffect(dark, windowColor, lightStatusIcons) {
                 val style = if (dark) {
                     SystemBarStyle.dark(Color.TRANSPARENT)
                 } else {
                     SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                 }
-                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                val statusStyle = if (lightStatusIcons) SystemBarStyle.dark(Color.TRANSPARENT) else style
+                enableEdgeToEdge(statusBarStyle = statusStyle, navigationBarStyle = style)
                 window.setBackgroundDrawable(ColorDrawable(windowColor))
                 onDispose {}
             }
