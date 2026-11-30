@@ -149,20 +149,26 @@ fun BigMomentScreen(viewModel: BigMomentViewModel, onClose: () -> Unit, onSaved:
 private fun AnswerField(key: Int, value: String, singleLine: Boolean, description: String, onChange: (String) -> Unit) {
     val focus = remember(key) { FocusRequester() }
     LaunchedEffect(key) { focus.requestFocus() }
-    Box(
-        Modifier
+    // The whole bordered box is the text field, so a tap anywhere in it brings the keyboard back.
+    BasicTextField(
+        value = value,
+        onValueChange = { onChange(if (singleLine) it.replace("\n", "") else it) },
+        singleLine = singleLine,
+        modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = if (singleLine) 52.dp else 140.dp)
-            .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)
-            .padding(14.dp),
-    ) {
-        BasicTextField(
-            value = value,
-            onValueChange = { onChange(if (singleLine) it.replace("\n", "") else it) },
-            singleLine = singleLine,
-            modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = description },
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onBackground, fontSize = 17.sp),
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-        )
-    }
+            .focusRequester(focus)
+            .semantics { contentDescription = description },
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onBackground, fontSize = 17.sp),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        decorationBox = { inner ->
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = if (singleLine) 52.dp else 140.dp)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)
+                    .padding(14.dp),
+            ) { inner() }
+        },
+    )
 }
