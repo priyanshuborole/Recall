@@ -9,7 +9,11 @@ import com.zerotwodev.recall.domain.ImportOutcome
 import com.zerotwodev.recall.domain.LockAfter
 import com.zerotwodev.recall.domain.MemoryExport
 import com.zerotwodev.recall.domain.MemoryImport
+import com.zerotwodev.recall.domain.ModelStatus
 import com.zerotwodev.recall.domain.NotificationPermission
+import com.zerotwodev.recall.domain.OnDeviceModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -27,7 +31,20 @@ class SettingsViewModel(
     private val appLock: AppLock,
     private val memoryExport: MemoryExport,
     private val memoryImport: MemoryImport,
+    private val model: OnDeviceModel? = null,
 ) : ViewModel() {
+
+    private val _modelStatus = MutableStateFlow<ModelStatus?>(null)
+    /** Null while checking. */
+    val modelStatus: StateFlow<ModelStatus?> = _modelStatus.asStateFlow()
+
+    init {
+        viewModelScope.launch { _modelStatus.value = model?.status() ?: ModelStatus.UNAVAILABLE }
+    }
+
+    fun setSuggestionsEnabled(enabled: Boolean) {
+        viewModelScope.launch { repository.setSuggestionsEnabled(enabled) }
+    }
 
     private val _messages = Channel<String>(Channel.BUFFERED)
     val messages: Flow<String> = _messages.receiveAsFlow()

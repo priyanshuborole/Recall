@@ -112,6 +112,10 @@ class RoomMemoryRepository(
         dao.setBody(id, body.trim(), clock.now().toEpochMilliseconds())
     }
 
+    override suspend fun setVoiceText(id: String, text: String) {
+        dao.setVoiceText(id, text.trim(), clock.now().toEpochMilliseconds())
+    }
+
     override suspend fun setLesson(id: String, lesson: String) {
         dao.setLesson(id, lesson.trim().ifEmpty { null }, clock.now().toEpochMilliseconds())
     }

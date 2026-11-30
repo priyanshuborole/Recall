@@ -13,6 +13,8 @@ import com.zerotwodev.recall.domain.ImportOutcome
 import com.zerotwodev.recall.domain.MemoryImport
 import com.zerotwodev.recall.domain.MemoryExport
 import com.zerotwodev.recall.domain.MicPermission
+import com.zerotwodev.recall.domain.ModelStatus
+import com.zerotwodev.recall.domain.OnDeviceModel
 import com.zerotwodev.recall.domain.NotificationPermission
 import com.zerotwodev.recall.domain.ReminderScheduler
 import com.zerotwodev.recall.domain.PhotoPickResult
@@ -47,6 +49,7 @@ fun createAppContainer(): AppContainer {
         appLock = UnavailableAppLock,
         memoryExport = UnavailableMemoryExport,
         memoryImport = UnavailableMemoryImport,
+        onDeviceModel = UnavailableOnDeviceModel,
         clock = clock,
     )
 }
@@ -72,6 +75,13 @@ private object UnavailableAppLock : AppLock {
     override fun canLock() = false
     override suspend fun unlock() = false
     override fun lastScreenOffAt(): Long? = null
+}
+
+// Apple's Foundation Models (iOS 26, Apple Intelligence phones) goes here when iOS work resumes.
+private object UnavailableOnDeviceModel : OnDeviceModel {
+    override suspend fun status() = ModelStatus.UNAVAILABLE
+    override suspend fun prepare() = false
+    override suspend fun generate(prompt: String): String? = null
 }
 
 private object UnavailableMemoryExport : MemoryExport {

@@ -39,6 +39,11 @@ class SettingsRepositoryImpl(
         state.update { it.copy(lockAfter = lockAfter) }
     }
 
+    override suspend fun setSuggestionsEnabled(enabled: Boolean) {
+        store.putBoolean(SUGGESTIONS, enabled)
+        state.update { it.copy(suggestionsEnabled = enabled) }
+    }
+
     override suspend fun setOnboardingDone() {
         store.putBoolean(ONBOARDING_DONE, true)
         state.update { it.copy(onboardingDone = true) }
@@ -66,6 +71,7 @@ class SettingsRepositoryImpl(
             // Unknown saved values (e.g. a theme removed in a later version) fall back to the default.
             theme = AppTheme.entries.firstOrNull { it.name == themeName } ?: defaults.theme,
             themeMode = ThemeMode.entries.firstOrNull { it.name == modeName } ?: defaults.themeMode,
+            suggestionsEnabled = store.getBoolean(SUGGESTIONS, defaults.suggestionsEnabled),
             lockAfter = store.getString(LOCK_AFTER, defaults.lockAfter.name)
                 .let { name -> LockAfter.entries.firstOrNull { it.name == name } } ?: defaults.lockAfter,
         )
@@ -76,6 +82,7 @@ class SettingsRepositoryImpl(
         const val REMINDER_MINUTE = "reminder_minute_of_day"
         const val APP_LOCK = "app_lock_enabled"
         const val LOCK_AFTER = "lock_after"
+        const val SUGGESTIONS = "suggestions_enabled"
         const val ONBOARDING_DONE = "onboarding_done"
         const val THEME = "theme"
         const val THEME_MODE = "theme_mode"

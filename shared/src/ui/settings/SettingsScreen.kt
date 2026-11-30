@@ -2,6 +2,7 @@ package com.zerotwodev.recall.ui.settings
 
 import androidx.compose.foundation.clickable
 import com.zerotwodev.recall.domain.LockAfter
+import com.zerotwodev.recall.domain.ModelStatus
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.RadioButton
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,6 +42,7 @@ fun SettingsScreen(
     onMessage: (String) -> Unit = {},
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val modelStatus by viewModel.modelStatus.collectAsStateWithLifecycle()
     var pickTime by remember { mutableStateOf(false) }
     var pickLockAfter by remember { mutableStateOf(false) }
     val itemColors = ListItemDefaults.colors(containerColor = Color.Transparent)
@@ -79,6 +81,32 @@ fun SettingsScreen(
                 colors = itemColors,
             )
         }
+
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        SectionTitle("Suggestions")
+        val available = modelStatus != null && modelStatus != ModelStatus.UNAVAILABLE
+        ListItem(
+            headlineContent = { Text("Suggest on this phone") },
+            supportingContent = {
+                Text(
+                    when (modelStatus) {
+                        null -> "Checking this phone…"
+                        ModelStatus.READY -> "Tidy voice notes and suggest a mood and title. Uses your phone’s own AI; nothing leaves it."
+                        ModelStatus.NEEDS_DOWNLOAD, ModelStatus.DOWNLOADING ->
+                            "Tidy voice notes and suggest a mood and title. Your phone downloads its AI model once, then it all stays on the phone."
+                        ModelStatus.UNAVAILABLE -> "This phone doesn’t have a built-in AI model, so Recall works without suggestions."
+                    },
+                )
+            },
+            trailingContent = {
+                Switch(
+                    checked = available && settings.suggestionsEnabled,
+                    onCheckedChange = viewModel::setSuggestionsEnabled,
+                    enabled = available,
+                )
+            },
+            colors = itemColors,
+        )
 
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         SectionTitle("Appearance")

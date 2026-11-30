@@ -30,6 +30,9 @@ interface MemoryRepository {
 
     suspend fun setTitle(id: String, title: String)
     suspend fun setBody(id: String, body: String)
+
+    /** A voice note's words live in both body and transcript. */
+    suspend fun setVoiceText(id: String, text: String)
     suspend fun setMood(id: String, mood: Mood?)
 
     /** Blank clears it. */
@@ -69,6 +72,7 @@ data class UserSettings(
     val theme: AppTheme = AppTheme.WARM,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val lockAfter: LockAfter = LockAfter.PHONE_LOCK,
+    val suggestionsEnabled: Boolean = true,
 )
 
 /** When app lock asks again after you leave Recall. [awayMs] is null for "when the phone locks". */
@@ -86,6 +90,7 @@ interface SettingsRepository {
     suspend fun setReminderMinuteOfDay(minuteOfDay: Int)
     suspend fun setAppLockEnabled(enabled: Boolean)
     suspend fun setLockAfter(lockAfter: LockAfter)
+    suspend fun setSuggestionsEnabled(enabled: Boolean)
     suspend fun setOnboardingDone()
     suspend fun setTheme(theme: AppTheme)
     suspend fun setThemeMode(mode: ThemeMode)

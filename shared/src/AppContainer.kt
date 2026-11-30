@@ -4,6 +4,7 @@ import com.zerotwodev.recall.domain.MemoryRepository
 import com.zerotwodev.recall.domain.AppLock
 import com.zerotwodev.recall.domain.MemoryExport
 import com.zerotwodev.recall.domain.MemoryImport
+import com.zerotwodev.recall.domain.OnDeviceModel
 import com.zerotwodev.recall.domain.MicPermission
 import com.zerotwodev.recall.domain.NotificationPermission
 import com.zerotwodev.recall.domain.ReminderScheduler
@@ -30,5 +31,6 @@ class AppContainer(
     val appLock: AppLock,
     val memoryExport: MemoryExport,
     val memoryImport: MemoryImport,
+    val onDeviceModel: OnDeviceModel,
     val clock: Clock = Clock.System,
 )

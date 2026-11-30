@@ -33,6 +33,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -59,6 +60,7 @@ import com.zerotwodev.recall.domain.MemoryType
 import com.zerotwodev.recall.domain.Mood
 import com.zerotwodev.recall.domain.Person
 import com.zerotwodev.recall.presentation.CaptureReviewViewModel
+import com.zerotwodev.recall.presentation.SuggestionsUi
 import com.zerotwodev.recall.ui.ImageStore
 import com.zerotwodev.recall.ui.PhotoThumbnail
 import com.zerotwodev.recall.ui.RecallIcons
@@ -77,6 +79,9 @@ fun CaptureReviewScreen(
     editing: Boolean = false,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
+    val titleRevision by viewModel.titleRevision.collectAsStateWithLifecycle()
+    if (!editing) LaunchedEffect(viewModel) { viewModel.suggest() }
     var sheet by rememberSaveable { mutableStateOf<ReviewSheet?>(null) }
 
     LaunchedEffect(viewModel) { viewModel.messages.collect { onMessage(it) } }
@@ -101,6 +106,16 @@ fun CaptureReviewScreen(
             onRemovePlace = { viewModel.setPlace(null) },
             onAddPhotos = viewModel::addPhotos,
             onClose = onClose,
+            titleRevision = titleRevision,
+            suggestionsCard = {
+                SuggestionsCard(
+                    ui = suggestions,
+                    onUseText = viewModel::useTidiedText,
+                    onUseMood = viewModel::useSuggestedMood,
+                    onUseTitle = viewModel::useSuggestedTitle,
+                    onDismiss = viewModel::dismissSuggestions,
+                )
+            },
         )
     }
 
@@ -148,6 +163,8 @@ private fun ReviewContent(
     onRemovePlace: () -> Unit,
     onAddPhotos: () -> Unit,
     onClose: () -> Unit,
+    titleRevision: Int = 0,
+    suggestionsCard: @Composable () -> Unit = {},
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 16.dp)) {
@@ -165,7 +182,7 @@ private fun ReviewContent(
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Spacer(Modifier.height(14.dp))
             Text(if (editing) "Title" else "Suggested title · tap to edit", style = MaterialTheme.typography.bodySmall, color = muted)
-            TitleField(details.memory.id, details.memory.title, onTitleChange)
+            TitleField(details.memory.id, titleRevision, details.memory.title, onTitleChange)
             if (editing) {
                 Spacer(Modifier.height(18.dp))
                 Text("What happened", style = MaterialTheme.typography.bodySmall, color = muted)
@@ -187,6 +204,8 @@ private fun ReviewContent(
                     color = if (transcript == null) muted else MaterialTheme.colorScheme.onBackground,
                 )
             }
+
+            suggestionsCard()
 
             Spacer(Modifier.height(18.dp))
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -257,6 +276,68 @@ private fun ReviewContent(
 }
 
 @Composable
+private fun SuggestionsCard(
+    ui: SuggestionsUi,
+    onUseText: () -> Unit,
+    onUseMood: () -> Unit,
+    onUseTitle: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    when (ui) {
+        SuggestionsUi.Hidden -> Unit
+        SuggestionsUi.Working -> Row(
+            Modifier.padding(top = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+            Text("Looking over your note on this phone…", style = MaterialTheme.typography.bodySmall, color = muted)
+        }
+        is SuggestionsUi.Ready -> Surface(
+            modifier = Modifier.padding(top = 16.dp).fillMaxWidth(),
+            shape = MaterialTheme.shapes.medium,
+            color = Color.Transparent,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        ) {
+            val s = ui.suggestions
+            Column(Modifier.padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Suggestions", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onDismiss) { Text("Not now") }
+                }
+                s.tidiedText?.let { text ->
+                    Text("Tidied note", style = MaterialTheme.typography.bodySmall, color = muted)
+                    Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp, end = 10.dp))
+                    TextButton(onClick = onUseText, modifier = Modifier.align(Alignment.End)) { Text("Use this") }
+                }
+                s.mood?.let { mood ->
+                    SuggestionRow("Mood", mood.label, "Add", onUseMood)
+                }
+                s.title?.let { title ->
+                    SuggestionRow("Title", "“$title”", "Use", onUseTitle)
+                }
+                Text(
+                    "Made on this phone. Nothing is sent anywhere.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = muted,
+                    modifier = Modifier.padding(top = 4.dp, end = 10.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SuggestionRow(label: String, value: String, action: String, onClick: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(48.dp))
+        Text(value, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        TextButton(onClick = onClick) { Text(action) }
+    }
+}
+
+@Composable
 private fun SavedPill(modifier: Modifier = Modifier) {
     val colors = Mood.CALM.colors()
     Surface(modifier = modifier, shape = CircleShape, color = colors.container, contentColor = colors.content) {
@@ -272,8 +353,8 @@ private fun SavedPill(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun TitleField(memoryId: String, saved: String, onChange: (String) -> Unit) {
-    var title by rememberSaveable(memoryId) { mutableStateOf(saved) }
+private fun TitleField(memoryId: String, revision: Int, saved: String, onChange: (String) -> Unit) {
+    var title by rememberSaveable(memoryId, revision) { mutableStateOf(saved) }
     val ink = MaterialTheme.colorScheme.onBackground
     val focus = LocalFocusManager.current
     Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

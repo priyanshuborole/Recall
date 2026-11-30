@@ -16,6 +16,8 @@ dependencies:
   - $libs.androidx.sqlite.bundled
 
 dependencies@android:
+  # Gemini Nano on the phone (Prompt API). Beta; works only on phones that have AICore and the model.
+  - com.google.mlkit:genai-prompt:1.0.0-beta5
   - $compose.preview
   - $compose.uiTooling
 

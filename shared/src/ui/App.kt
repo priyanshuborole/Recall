@@ -202,7 +202,13 @@ fun App(
                     )
                     is Screen.CaptureReview -> CaptureReviewScreen(
                         viewModel = viewModel(key = "review-${current.memoryId}") {
-                            CaptureReviewViewModel(current.memoryId, container.memoryRepository, container.photoPicker)
+                            CaptureReviewViewModel(
+                                current.memoryId,
+                                container.memoryRepository,
+                                container.photoPicker,
+                                container.settingsRepository,
+                                container.onDeviceModel,
+                            )
                         },
                         imageStore = container.imageStore,
                         onClose = { navigator.back() },
@@ -215,13 +221,13 @@ fun App(
                         onGoHome = { navigator.switchTab(Screen.Home) },
                     )
                     Screen.Settings -> SettingsScreen(
-                        viewModel = viewModel { SettingsViewModel(container.settingsRepository, container.notificationPermission, container.appLock, container.memoryExport, container.memoryImport) },
+                        viewModel = viewModel { SettingsViewModel(container.settingsRepository, container.notificationPermission, container.appLock, container.memoryExport, container.memoryImport, container.onDeviceModel) },
                         onOpenAppearance = { navigator.open(Screen.Appearance) },
                         onMessage = showMessage,
                     )
                     Screen.Appearance -> AppearanceScreen(
                         // Same ViewModel instance as Settings (same type, no key).
-                        viewModel = viewModel { SettingsViewModel(container.settingsRepository, container.notificationPermission, container.appLock, container.memoryExport, container.memoryImport) },
+                        viewModel = viewModel { SettingsViewModel(container.settingsRepository, container.notificationPermission, container.appLock, container.memoryExport, container.memoryImport, container.onDeviceModel) },
                         onBack = { navigator.back() },
                     )
                     is Screen.Detail -> MemoryDetailScreen(

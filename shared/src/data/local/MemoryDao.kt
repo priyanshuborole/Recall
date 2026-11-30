@@ -72,6 +72,9 @@ interface MemoryDao {
     @Query("UPDATE memory SET body = :body, updatedAt = :now WHERE id = :id")
     suspend fun setBody(id: String, body: String, now: Long)
 
+    @Query("UPDATE memory SET body = :text, transcript = :text, updatedAt = :now WHERE id = :id")
+    suspend fun setVoiceText(id: String, text: String, now: Long)
+
     @Query("UPDATE memory SET lesson = :lesson, updatedAt = :now WHERE id = :id")
     suspend fun setLesson(id: String, lesson: String?, now: Long)
 
