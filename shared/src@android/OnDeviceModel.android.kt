@@ -17,6 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -76,6 +77,7 @@ class AndroidOnDeviceModel(private val context: Context) : OnDeviceModel {
             var total = 0L
             try {
                 client.download().collect { step ->
+                    if (step !is DownloadStatus.DownloadProgress) Log.i(TAG, "Download step: $step")
                     when (step) {
                         is DownloadStatus.DownloadStarted -> {
                             total = step.bytesToDownload
@@ -92,9 +94,18 @@ class AndroidOnDeviceModel(private val context: Context) : OnDeviceModel {
                         else -> Unit
                     }
                 }
-                if (_download.value is ModelDownload.Running || _download.value is ModelDownload.WaitingForWifi) {
-                    _download.value = if (status() == ModelStatus.READY) ModelDownload.Done else ModelDownload.Failed
+                // The flow can say "completed" while Android is still fetching (a resumed download reports no progress).
+                // Keep checking until the model is really there.
+                var after = status()
+                Log.i(TAG, "Download flow ended, state ${_download.value}, status $after, metered ${onMeteredNetwork()}")
+                while (after == ModelStatus.DOWNLOADING || after == ModelStatus.NEEDS_DOWNLOAD) {
+                    val waiting = if (onMeteredNetwork()) ModelDownload.WaitingForWifi else ModelDownload.Running(null)
+                    if (_download.value !is ModelDownload.Running || waiting !is ModelDownload.Running) _download.value = waiting
+                    delay(STATUS_POLL_MS)
+                    after = status()
                 }
+                Log.i(TAG, "Model status now $after")
+                _download.value = if (after == ModelStatus.READY) ModelDownload.Done else ModelDownload.Failed
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -129,5 +140,6 @@ class AndroidOnDeviceModel(private val context: Context) : OnDeviceModel {
 
     private companion object {
         const val TAG = "RecallModel"
+        const val STATUS_POLL_MS = 4_000L
     }
 }
