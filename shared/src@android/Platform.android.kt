@@ -24,7 +24,7 @@ fun createAppContainer(context: Context): AppContainer {
     return AppContainer(
         memoryRepository = RoomMemoryRepository(database, clock),
         settingsRepository = SettingsRepositoryImpl(settingsStore(appContext)),
-        audioRecorder = AndroidAudioRecorder(appContext),
+        speechTranscriber = AndroidSpeechTranscriber(appContext),
         micPermission = AndroidMicPermission(appContext),
         photoPicker = AndroidPhotoPicker(appContext),
         imageStore = AndroidImageStore(appContext),
