@@ -10,8 +10,11 @@ enum class ModelStatus { READY, NEEDS_DOWNLOAD, DOWNLOADING, UNAVAILABLE }
 interface OnDeviceModel {
     suspend fun status(): ModelStatus
 
-    /** Downloads the model through the system if it isn't on the phone yet. Returns true once it's ready. */
-    suspend fun prepare(): Boolean
+    /**
+     * Starts the system's one-time model download if it isn't on the phone yet, and returns straight away.
+     * The download can take minutes, so nobody should wait on it.
+     */
+    fun prepareInBackground()
 
     /** The model's reply, or null if it couldn't answer. */
     suspend fun generate(prompt: String): String?

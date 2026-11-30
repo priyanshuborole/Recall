@@ -39,7 +39,11 @@ class SettingsViewModel(
     val modelStatus: StateFlow<ModelStatus?> = _modelStatus.asStateFlow()
 
     init {
-        viewModelScope.launch { _modelStatus.value = model?.status() ?: ModelStatus.UNAVAILABLE }
+        viewModelScope.launch {
+            val status = model?.status() ?: ModelStatus.UNAVAILABLE
+            _modelStatus.value = status
+            if (status == ModelStatus.NEEDS_DOWNLOAD && repository.settings.value.suggestionsEnabled) model?.prepareInBackground()
+        }
     }
 
     fun setSuggestionsEnabled(enabled: Boolean) {

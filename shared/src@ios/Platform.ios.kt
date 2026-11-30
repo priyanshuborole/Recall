@@ -80,7 +80,7 @@ private object UnavailableAppLock : AppLock {
 // Apple's Foundation Models (iOS 26, Apple Intelligence phones) goes here when iOS work resumes.
 private object UnavailableOnDeviceModel : OnDeviceModel {
     override suspend fun status() = ModelStatus.UNAVAILABLE
-    override suspend fun prepare() = false
+    override fun prepareInBackground() = Unit
     override suspend fun generate(prompt: String): String? = null
 }
 

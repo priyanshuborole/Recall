@@ -10,10 +10,18 @@ import com.google.mlkit.genai.prompt.generateContentRequest
 import com.zerotwodev.recall.domain.ModelStatus
 import com.zerotwodev.recall.domain.OnDeviceModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 
 /** Gemini Nano through ML Kit's Prompt API. Runs in Android's AICore; nothing goes to a server. */
 class AndroidOnDeviceModel : OnDeviceModel {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var download: Job? = null
+
     private val model: GenerativeModel? by lazy {
         try {
             Generation.getClient()
@@ -40,21 +48,19 @@ class AndroidOnDeviceModel : OnDeviceModel {
         }
     }
 
-    override suspend fun prepare(): Boolean {
-        when (status()) {
-            ModelStatus.READY -> return true
-            ModelStatus.UNAVAILABLE -> return false
-            else -> Unit
-        }
-        val client = model ?: return false
-        return try {
-            val end = client.download().first { it is DownloadStatus.DownloadCompleted || it is DownloadStatus.DownloadFailed }
-            end is DownloadStatus.DownloadCompleted
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "Model download failed", e)
-            false
+    override fun prepareInBackground() {
+        if (download?.isActive == true) return
+        val client = model ?: return
+        download = scope.launch {
+            if (status() != ModelStatus.NEEDS_DOWNLOAD) return@launch
+            try {
+                val end = client.download().first { it is DownloadStatus.DownloadCompleted || it is DownloadStatus.DownloadFailed }
+                Log.i(TAG, "Model download ended: $end")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Model download failed", e)
+            }
         }
     }
 

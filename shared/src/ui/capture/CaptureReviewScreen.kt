@@ -286,6 +286,12 @@ private fun SuggestionsCard(
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     when (ui) {
         SuggestionsUi.Hidden -> Unit
+        SuggestionsUi.Preparing -> Text(
+            "Your phone is downloading its AI model, just this once. Suggestions will show on your next notes.",
+            style = MaterialTheme.typography.bodySmall,
+            color = muted,
+            modifier = Modifier.padding(top = 16.dp),
+        )
         SuggestionsUi.Working -> Row(
             Modifier.padding(top = 16.dp),
             verticalAlignment = Alignment.CenterVertically,

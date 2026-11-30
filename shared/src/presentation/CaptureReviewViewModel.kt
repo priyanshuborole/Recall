@@ -33,8 +33,10 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 private const val TITLE_SAVE_DELAY_MS = 500L
+private const val GENERATE_TIMEOUT_MS = 30_000L
 
 data class CaptureReviewUiState(
     val isLoading: Boolean = true,
@@ -46,6 +48,8 @@ data class CaptureReviewUiState(
 sealed interface SuggestionsUi {
     data object Hidden : SuggestionsUi
     data object Working : SuggestionsUi
+    /** The phone is still fetching its model. */
+    data object Preparing : SuggestionsUi
     data class Ready(val suggestions: MemorySuggestions) : SuggestionsUi
 }
 
@@ -132,9 +136,14 @@ class CaptureReviewViewModel(
             if (!fromVoice && !wantTitle && !wantMood) return@launch
             val status = model.status()
             if (status == ModelStatus.UNAVAILABLE) return@launch
+            if (status != ModelStatus.READY) {
+                model.prepareInBackground()
+                _suggestions.value = SuggestionsUi.Preparing
+                return@launch
+            }
             _suggestions.value = SuggestionsUi.Working
-            val ready = status == ModelStatus.READY || model.prepare()
-            val reply = if (ready) model.generate(SuggestionPrompt.build(text, fromVoice)) else null
+            // A small on-device model answers in seconds; never leave the card spinning.
+            val reply = withTimeoutOrNull(GENERATE_TIMEOUT_MS) { model.generate(SuggestionPrompt.build(text, fromVoice)) }
             val parsed = reply?.let { SuggestionPrompt.parse(it, text) } ?: MemorySuggestions()
             val useful = MemorySuggestions(
                 tidiedText = parsed.tidiedText.takeIf { fromVoice },
