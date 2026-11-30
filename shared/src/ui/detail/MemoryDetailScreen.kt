@@ -1,6 +1,7 @@
 package com.zerotwodev.recall.ui.detail
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.imePadding
 import com.zerotwodev.recall.domain.isHard
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.Lifecycle
@@ -139,7 +140,8 @@ private fun MemoryContent(
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    // imePadding shrinks the scroll area above the keyboard, so a focused box scrolls into view.
+    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())) {
         if (header != null) {
             Box(Modifier.fillMaxWidth().height(236.dp)) {
                 PhotoThumbnail(

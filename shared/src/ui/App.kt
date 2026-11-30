@@ -1,6 +1,7 @@
 package com.zerotwodev.recall.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -152,7 +153,8 @@ fun App(
                 }
             },
         ) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding)) {
+            // Consuming the bar insets here lets screens add imePadding without counting the nav bar twice.
+            Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
                 when (current) {
                     Screen.Home -> HomeScreen(
                         viewModel = viewModel { HomeViewModel(container.memoryRepository, container.photoPicker, container.clock) },
