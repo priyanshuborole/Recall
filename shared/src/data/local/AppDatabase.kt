@@ -17,8 +17,10 @@ import kotlinx.coroutines.*
         MemoryPersonEntity::class,
         PlaceEntity::class,
         ReflectionEntity::class,
+        HabitEntity::class,
+        HabitLogEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -29,6 +31,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun memoryPersonDao(): MemoryPersonDao
     abstract fun placeDao(): PlaceDao
     abstract fun reflectionDao(): ReflectionDao
+    abstract fun habitDao(): HabitDao
+    abstract fun habitLogDao(): HabitLogDao
 
     companion object {
         const val FILE_NAME = "recall.db"

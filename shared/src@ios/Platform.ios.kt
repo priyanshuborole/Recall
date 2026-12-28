@@ -5,6 +5,7 @@ import androidx.room3.Room
 import com.zerotwodev.recall.data.KeyValueStore
 import com.zerotwodev.recall.data.SettingsRepositoryImpl
 import com.zerotwodev.recall.data.local.AppDatabase
+import com.zerotwodev.recall.data.local.RoomHabitRepository
 import com.zerotwodev.recall.data.local.RoomMemoryRepository
 import com.zerotwodev.recall.data.local.buildDatabase
 import com.zerotwodev.recall.domain.AppLock
@@ -35,8 +36,10 @@ fun createAppContainer(): AppContainer {
         Room.databaseBuilder<AppDatabase>(name = documentDirectory() + "/" + AppDatabase.FILE_NAME)
     )
     val clock = Clock.System
+    val memories = RoomMemoryRepository(database, clock)
     return AppContainer(
-        memoryRepository = RoomMemoryRepository(database, clock),
+        memoryRepository = memories,
+        habitRepository = RoomHabitRepository(database, memories, clock),
         settingsRepository = SettingsRepositoryImpl(UserDefaultsStore(NSUserDefaults.standardUserDefaults)),
         speechTranscriber = UnavailableSpeechTranscriber,
         micPermission = UnavailableMicPermission,

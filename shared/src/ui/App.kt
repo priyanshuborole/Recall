@@ -29,7 +29,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zerotwodev.recall.AppContainer
 import com.zerotwodev.recall.presentation.BigMomentViewModel
 import com.zerotwodev.recall.presentation.CaptureReviewViewModel
+import com.zerotwodev.recall.presentation.HabitDetailViewModel
+import com.zerotwodev.recall.presentation.HabitEditViewModel
 import com.zerotwodev.recall.presentation.HomeViewModel
+import com.zerotwodev.recall.presentation.LogsViewModel
 import com.zerotwodev.recall.presentation.MemoryDetailViewModel
 import com.zerotwodev.recall.presentation.SettingsViewModel
 import com.zerotwodev.recall.presentation.TimelineViewModel
@@ -38,6 +41,9 @@ import com.zerotwodev.recall.ui.bigmoment.BigMomentScreen
 import com.zerotwodev.recall.ui.capture.CaptureReviewScreen
 import com.zerotwodev.recall.ui.detail.MemoryDetailScreen
 import com.zerotwodev.recall.ui.home.HomeScreen
+import com.zerotwodev.recall.ui.logs.HabitDetailScreen
+import com.zerotwodev.recall.ui.logs.HabitEditScreen
+import com.zerotwodev.recall.ui.logs.LogsScreen
 import com.zerotwodev.recall.ui.lock.LockScreen
 import com.zerotwodev.recall.ui.lock.rememberAppLockState
 import com.zerotwodev.recall.ui.onboarding.OnboardingScreen
@@ -51,6 +57,13 @@ import kotlinx.coroutines.launch
 sealed interface Screen {
     data object Home : Screen
     data object Timeline : Screen
+    data object Logs : Screen
+    data class HabitDetail(val habitId: String) : Screen
+    /**
+     * A new habit when [habitId] is null. [visit] gives each opening a fresh form, since view models are
+     * keyed and outlive the screen.
+     */
+    data class HabitEdit(val habitId: String?, val visit: String = kotlin.uuid.Uuid.random().toString()) : Screen
     data object Settings : Screen
     data object Appearance : Screen
     data class Detail(val memoryId: String) : Screen
@@ -91,6 +104,7 @@ private data class Tab(val screen: Screen, val label: String, val icon: ImageVec
 private val tabs = listOf(
     Tab(Screen.Home, "Home", RecallIcons.Home),
     Tab(Screen.Timeline, "Timeline", RecallIcons.Timeline),
+    Tab(Screen.Logs, "Logs", RecallIcons.Logs),
     Tab(Screen.Settings, "Settings", RecallIcons.Settings),
 )
 
@@ -131,7 +145,7 @@ fun App(
         val snackbar = remember { SnackbarHostState() }
         val scope = rememberCoroutineScope()
         val current = navigator.current
-        val isTab = current == Screen.Home || current == Screen.Timeline || current == Screen.Settings
+        val isTab = current == Screen.Home || current == Screen.Timeline || current == Screen.Logs || current == Screen.Settings
         val showMessage: (String) -> Unit = { message ->
             scope.launch {
                 snackbar.currentSnackbarData?.dismiss()
@@ -213,6 +227,26 @@ fun App(
                         imageStore = container.imageStore,
                         onOpenMemory = { navigator.open(Screen.Detail(it)) },
                         onGoHome = { navigator.switchTab(Screen.Home) },
+                    )
+                    Screen.Logs -> LogsScreen(
+                        viewModel = viewModel { LogsViewModel(container.habitRepository, container.clock) },
+                        onOpenHabit = { navigator.open(Screen.HabitDetail(it)) },
+                        onNewHabit = { navigator.open(Screen.HabitEdit(null)) },
+                    )
+                    is Screen.HabitDetail -> HabitDetailScreen(
+                        viewModel = viewModel(key = "habit-${current.habitId}") {
+                            HabitDetailViewModel(current.habitId, container.habitRepository, container.clock)
+                        },
+                        onBack = { navigator.back() },
+                        onEdit = { navigator.open(Screen.HabitEdit(current.habitId)) },
+                        onOpenMemory = { navigator.open(Screen.Detail(it)) },
+                    )
+                    is Screen.HabitEdit -> HabitEditScreen(
+                        viewModel = viewModel(key = "habit-edit-${current.visit}") {
+                            HabitEditViewModel(current.habitId, container.habitRepository)
+                        },
+                        onClose = { navigator.back() },
+                        onSaved = { navigator.back() },
                     )
                     Screen.Settings -> SettingsScreen(
                         viewModel = viewModel { SettingsViewModel(container.settingsRepository, container.notificationPermission, container.appLock, container.memoryExport, container.memoryImport) },

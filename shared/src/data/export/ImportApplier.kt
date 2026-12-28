@@ -1,5 +1,12 @@
 package com.zerotwodev.recall.data.export
 
+import com.zerotwodev.recall.data.local.HabitEntity
+import com.zerotwodev.recall.data.local.HabitLogEntity
+import com.zerotwodev.recall.domain.ALL_DAYS
+import com.zerotwodev.recall.domain.MAX_HABIT_NAME
+import com.zerotwodev.recall.domain.daysToMask
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
 import androidx.room3.immediateTransaction
 import androidx.room3.useWriterConnection
 import com.zerotwodev.recall.data.local.AppDatabase
@@ -34,7 +41,7 @@ fun safeMediaName(path: String): String? {
     return name.takeIf { n -> n.all { it.isLetterOrDigit() || it == '-' || it == '_' || it == '.' } && !n.startsWith(".") }
 }
 
-data class ImportPlan(val toImport: List<ExportMemory>, val alreadyHere: Int) {
+data class ImportPlan(val toImport: List<ExportMemory>, val alreadyHere: Int, val habits: List<ExportHabit> = emptyList()) {
     /** Media files these memories need, by plain file name. */
     val mediaFileNames: List<String> get() = toImport.flatMap { it.media }.mapNotNull { safeMediaName(it.path) }.distinct()
 }
@@ -52,7 +59,7 @@ class ImportApplier(private val database: AppDatabase, private val clock: Clock)
             val existing = dao.getById(memory.id)
             existing != null && existing.deletedAt == null
         }
-        return ImportPlan(missing, here.size)
+        return ImportPlan(missing, here.size, bundle.habits)
     }
 
     /** [availableFiles] are the media file names that were copied into the media folder. */
@@ -92,18 +99,55 @@ class ImportApplier(private val database: AppDatabase, private val clock: Clock)
                         val created = Instant.parse(r.createdAt).toEpochMilliseconds()
                         database.reflectionDao().insertIfMissing(ReflectionEntity(r.id, m.id, r.text, created, now, null))
                     }
-                    m.media.forEach { media ->
-                        val name = safeMediaName(media.path) ?: return@forEach
-                        if (name !in availableFiles) return@forEach
+                    m.media.forEach media@{ media ->
+                        val name = safeMediaName(media.path) ?: return@media
+                        if (name !in availableFiles) return@media
                         val created = Instant.parse(media.createdAt).toEpochMilliseconds()
                         database.mediaDao().saveIfMissing(
                             MediaEntity(media.id, m.id, media.kind, name, media.durationMs, created, now, null)
                         )
                     }
                 }
+                plan.habits.forEach { h -> importHabit(h, now) }
             }
         }
         return ImportResult(plan.toImport.size, plan.alreadyHere)
+    }
+
+    /** A habit that is already here keeps its own logs; only days it has no log for are added. */
+    private suspend fun importHabit(h: ExportHabit, now: Long) {
+        val created = runCatching { Instant.parse(h.createdAt).toEpochMilliseconds() }.getOrDefault(now)
+        val days = h.days.mapNotNull { d -> DayOfWeek.entries.firstOrNull { it.name == d } }.toSet().ifEmpty { ALL_DAYS }
+        database.habitDao().insertIfMissing(
+            HabitEntity(
+                id = h.id,
+                name = h.name.take(MAX_HABIT_NAME),
+                kind = h.kind,
+                goal = h.goal.coerceIn(1, 1_000),
+                daysMask = daysToMask(days),
+                color = h.color,
+                pausedAt = if (h.paused) now else null,
+                createdAt = created,
+                updatedAt = now,
+                deletedAt = null,
+            )
+        )
+        h.logs.forEach { log ->
+            if (runCatching { LocalDate.parse(log.day) }.isFailure) return@forEach
+            database.habitLogDao().insertIfMissing(
+                HabitLogEntity(
+                    id = Uuid.random().toString(),
+                    habitId = h.id,
+                    day = log.day,
+                    amount = log.amount.coerceIn(0, 1_000),
+                    note = log.note,
+                    memoryId = log.memoryId,
+                    createdAt = now,
+                    updatedAt = now,
+                    deletedAt = null,
+                )
+            )
+        }
     }
 
     private suspend fun personIdFor(p: ExportPerson, now: Long): String {

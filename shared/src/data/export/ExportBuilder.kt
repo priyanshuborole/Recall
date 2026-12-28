@@ -1,5 +1,6 @@
 package com.zerotwodev.recall.data.export
 
+import com.zerotwodev.recall.domain.maskToDays
 import com.zerotwodev.recall.data.local.AppDatabase
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -37,8 +38,22 @@ class ExportBuilder(private val database: AppDatabase, private val clock: Clock)
                 },
             )
         }
+        val logs = database.habitLogDao().allActive().groupBy { it.habitId }
+        val habits = database.habitDao().allActive().map { h ->
+            ExportHabit(
+                id = h.id,
+                name = h.name,
+                kind = h.kind,
+                goal = h.goal,
+                days = maskToDays(h.daysMask).sortedBy { it.ordinal }.map { it.name },
+                color = h.color,
+                paused = h.pausedAt != null,
+                createdAt = iso(h.createdAt),
+                logs = logs[h.id].orEmpty().map { ExportHabitLog(it.day, it.amount, it.note, it.memoryId) },
+            )
+        }
         val files = exported.flatMap { it.media }.map { it.path.removePrefix("media/") }
-        return ExportContent(ExportBundle(exportedAt = clock.now().toString(), memories = exported), files)
+        return ExportContent(ExportBundle(exportedAt = clock.now().toString(), memories = exported, habits = habits), files)
     }
 
     private fun iso(millis: Long): String = Instant.fromEpochMilliseconds(millis).toString()

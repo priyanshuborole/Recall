@@ -13,6 +13,8 @@ data class ExportBundle(
     val app: String = "Recall",
     val exportedAt: String,
     val memories: List<ExportMemory>,
+    /** Added with the Logs tab. Older exports have none, and older apps ignore it. */
+    val habits: List<ExportHabit> = emptyList(),
 )
 
 @Serializable
@@ -54,6 +56,30 @@ data class ExportMedia(
     val path: String,
     val durationMs: Long? = null,
     val createdAt: String,
+)
+
+@Serializable
+data class ExportHabit(
+    val id: String,
+    val name: String,
+    /** CHECK, COUNT or MINUTES. */
+    val kind: String,
+    val goal: Int,
+    /** MONDAY … SUNDAY. */
+    val days: List<String>,
+    val color: String,
+    val paused: Boolean = false,
+    val createdAt: String,
+    val logs: List<ExportHabitLog> = emptyList(),
+)
+
+@Serializable
+data class ExportHabitLog(
+    /** yyyy-MM-dd. */
+    val day: String,
+    val amount: Int,
+    val note: String? = null,
+    val memoryId: String? = null,
 )
 
 val exportJson = Json {

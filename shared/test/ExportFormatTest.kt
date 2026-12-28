@@ -40,4 +40,21 @@ class ExportFormatTest {
         val newer = bundle.toJson().replaceFirst("\"app\"", "\"futureField\": 1, \"app\"")
         assertEquals(bundle, exportBundleFromJson(newer))
     }
+
+    @Test
+    fun habitsRoundTripAndOldExportsHaveNone() {
+        val withHabits = bundle.copy(
+            habits = listOf(
+                com.zerotwodev.recall.data.export.ExportHabit(
+                    id = "h1", name = "Walk", kind = "MINUTES", goal = 30, days = listOf("MONDAY", "FRIDAY"),
+                    color = "MOSS", createdAt = "2026-12-01T08:00:00Z",
+                    logs = listOf(com.zerotwodev.recall.data.export.ExportHabitLog("2026-12-28", 35, "By the lake", "m1")),
+                ),
+            ),
+        )
+        assertEquals(withHabits, exportBundleFromJson(withHabits.toJson()))
+        val old = bundle.toJson().replace(Regex(",\\s*\"habits\": \\[\\s*]"), "")
+        assertTrue("habits" !in old)
+        assertEquals(emptyList(), exportBundleFromJson(old).habits)
+    }
 }

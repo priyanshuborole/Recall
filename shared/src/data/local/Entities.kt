@@ -87,3 +87,38 @@ data class ReflectionEntity(
     val updatedAt: Long,
     val deletedAt: Long?,
 )
+
+/** A habit tracked on the Logs tab. Added in database version 4. */
+@Entity(tableName = "habit")
+data class HabitEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    /** HabitKind name. */
+    val kind: String,
+    val goal: Int,
+    /** Days it's due, Monday = bit 0. */
+    val daysMask: Int,
+    /** HabitColor name. */
+    val color: String,
+    val pausedAt: Long?,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val deletedAt: Long?,
+)
+
+/** One habit's entry for one day ("2026-12-28"). Added in database version 4. */
+@Entity(
+    tableName = "habit_log",
+    indices = [Index(value = ["habitId", "day"], unique = true), Index("day")],
+)
+data class HabitLogEntity(
+    @PrimaryKey val id: String,
+    val habitId: String,
+    val day: String,
+    val amount: Int,
+    val note: String?,
+    val memoryId: String?,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val deletedAt: Long?,
+)

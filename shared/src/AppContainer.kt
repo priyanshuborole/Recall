@@ -3,6 +3,7 @@ package com.zerotwodev.recall
 import com.zerotwodev.recall.domain.MemoryRepository
 import com.zerotwodev.recall.domain.AppLock
 import com.zerotwodev.recall.domain.MemoryExport
+import com.zerotwodev.recall.domain.HabitRepository
 import com.zerotwodev.recall.domain.MemoryImport
 import com.zerotwodev.recall.domain.MicPermission
 import com.zerotwodev.recall.domain.NotificationPermission
@@ -20,6 +21,7 @@ import kotlin.time.Clock
  */
 class AppContainer(
     val memoryRepository: MemoryRepository,
+    val habitRepository: HabitRepository,
     val settingsRepository: SettingsRepository,
     val speechTranscriber: SpeechTranscriber,
     val micPermission: MicPermission,

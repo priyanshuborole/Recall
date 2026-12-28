@@ -67,6 +67,10 @@ object RecallIcons {
     val Check = icon("Check", "M5 12l5 5 9-10", strokeWidth = 2.2f)
     val Plus = icon("Plus", "M12 5v14M5 12h14")
     val Pin = icon("Pin", "M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z", "M9.5 9a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0")
+    val Logs = icon("Logs", "M11 6h9M11 12h9M11 18h9", "M3.5 6l1.5 1.5L8 4.5", "M3.5 12l1.5 1.5L8 10.5", "M3.5 18l1.5 1.5L8 16.5")
+    val Minus = icon("Minus", "M5 12h14")
+    val Forward = icon("Forward", "M9 6l6 6-6 6")
+    val BackChevron = icon("BackChevron", "M15 6l-6 6 6 6")
     val More = icon("More", "M12 5.5v.01M12 12v.01M12 18.5v.01", strokeWidth = 2.6f)
 
     private fun icon(name: String, vararg paths: String, strokeWidth: Float = 1.8f): ImageVector {
