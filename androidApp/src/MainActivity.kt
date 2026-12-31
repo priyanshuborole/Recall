@@ -60,6 +60,13 @@ class MainActivity : ComponentActivity() {
         memoryExport.onResult(uri)
     }
 
+    private val autoBackup: AndroidAutoBackup
+        get() = (application as RecallApp).container.autoBackup as AndroidAutoBackup
+
+    private val folderPrompt = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        autoBackup.onFolderPicked(uri)
+    }
+
     private val memoryImport: AndroidMemoryImport
         get() = (application as RecallApp).container.memoryImport as AndroidMemoryImport
 
@@ -71,6 +78,7 @@ class MainActivity : ComponentActivity() {
         appLock.attach(null)
         memoryImport.launcher = null
         memoryExport.launcher = null
+        autoBackup.launcher = null
         micPermission.launcher = null
         notificationPermission.launcher = null
         photoPicker.launcher = null
@@ -83,6 +91,7 @@ class MainActivity : ComponentActivity() {
         val container = (application as RecallApp).container
         appLock.attach(this)
         memoryExport.launcher = { name -> AppLockGrace.openingOwnScreen = true; exportPrompt.launch(name) }
+        autoBackup.launcher = { AppLockGrace.openingOwnScreen = true; folderPrompt.launch(null) }
         memoryImport.launcher = { AppLockGrace.openingOwnScreen = true; importPrompt.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }
         micPermission.launcher = { AppLockGrace.openingOwnScreen = true; micPrompt.launch(Manifest.permission.RECORD_AUDIO) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

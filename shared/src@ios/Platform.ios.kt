@@ -15,6 +15,10 @@ import com.zerotwodev.recall.domain.MemoryImport
 import com.zerotwodev.recall.domain.MemoryExport
 import com.zerotwodev.recall.domain.MicPermission
 import com.zerotwodev.recall.domain.NotificationPermission
+import com.zerotwodev.recall.domain.AutoBackup
+import com.zerotwodev.recall.domain.BackupStatus
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import com.zerotwodev.recall.domain.ReminderScheduler
 import com.zerotwodev.recall.domain.PhotoPickResult
 import com.zerotwodev.recall.domain.PhotoPicker
@@ -47,6 +51,7 @@ fun createAppContainer(): AppContainer {
         imageStore = UnavailableImageStore,
         reminderScheduler = UnavailableReminderScheduler,
         notificationPermission = UnavailableNotificationPermission,
+        autoBackup = UnavailableAutoBackup,
         appLock = UnavailableAppLock,
         memoryExport = UnavailableMemoryExport,
         memoryImport = UnavailableMemoryImport,
@@ -63,6 +68,15 @@ private object UnavailablePhotoPicker : PhotoPicker {
 private object UnavailableReminderScheduler : ReminderScheduler {
     override fun schedule(minuteOfDay: Int) = Unit
     override fun cancel() = Unit
+}
+
+// A Files or iCloud Drive folder goes here when iOS work resumes.
+private object UnavailableAutoBackup : AutoBackup {
+    override val status: StateFlow<BackupStatus> = MutableStateFlow(BackupStatus())
+    override suspend fun chooseFolder() = false
+    override fun turnOff() = Unit
+    override suspend fun backUpNow() = false
+    override fun refresh() = Unit
 }
 
 private object UnavailableNotificationPermission : NotificationPermission {

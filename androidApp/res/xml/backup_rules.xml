@@ -2,5 +2,6 @@
 <!-- Auto Backup (Android 11 and below). Keeps the memory database and settings. -->
 <full-backup-content>
     <include domain="database" path="recall.db" />
+    <include domain="database" path="recall.db-wal" />
     <include domain="sharedpref" path="recall_settings.xml" />
 </full-backup-content>

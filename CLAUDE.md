@@ -18,8 +18,10 @@ recall it years later (Timeline, On this day). Built for the owner first, Play S
 - **Voice capture:** hold to speak, release to save, slide left to cancel (design board 4). Max 60 s.
 - **Voice is text-only and on-device (decided 2026-11-23):** Android's on-device `SpeechRecognizer` turns
   speech into text while the mic is held. No audio file, no AI, no cloud, no playback. Needs Android 12+.
-- **Backup:** Android Auto Backup covers the database and settings only. Never add `media/`: the 25 MB app
-  limit could stop the database backing up too. Photos need their own backup plan later.
+- **Backup:** Android Auto Backup covers the database (with its `-wal` file) and settings only. Never add
+  `media/`: the 25 MB app limit could stop the database backing up too. Photos are covered by the nightly
+  backup (decided 2026-12-31): the export zip saved to a folder the person picks (Drive works through the
+  folder picker), daily while charging, newest 7 kept. No Google sign-in or Drive API.
 
 ## Layout
 

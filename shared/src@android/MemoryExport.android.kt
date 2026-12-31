@@ -3,6 +3,7 @@ package com.zerotwodev.recall
 import android.content.Context
 import android.net.Uri
 import com.zerotwodev.recall.data.export.ExportBuilder
+import com.zerotwodev.recall.data.export.ExportContent
 import com.zerotwodev.recall.data.export.toJson
 import com.zerotwodev.recall.domain.ExportOutcome
 import com.zerotwodev.recall.domain.MemoryExport
@@ -10,6 +11,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -33,23 +35,8 @@ class AndroidMemoryExport(private val context: Context, private val builder: Exp
         val uri = result.await() ?: return ExportOutcome.Cancelled
         return withContext(Dispatchers.IO) {
             try {
-                var missing = 0
                 val out = context.contentResolver.openOutputStream(uri, "wt") ?: return@withContext ExportOutcome.Failed
-                ZipOutputStream(out.buffered()).use { zip ->
-                    zip.putNextEntry(ZipEntry("memories.json"))
-                    zip.write(content.bundle.toJson().encodeToByteArray())
-                    zip.closeEntry()
-                    content.mediaFileNames.distinct().forEach { name ->
-                        val file = File(mediaDir, File(name).name)
-                        if (!file.isFile) {
-                            missing++
-                            return@forEach
-                        }
-                        zip.putNextEntry(ZipEntry("media/${file.name}"))
-                        file.inputStream().use { it.copyTo(zip) }
-                        zip.closeEntry()
-                    }
-                }
+                val missing = writeExportZip(content, mediaDir, out)
                 ExportOutcome.Saved(content.bundle.memories.size, missing)
             } catch (_: Exception) {
                 ExportOutcome.Failed
@@ -61,4 +48,25 @@ class AndroidMemoryExport(private val context: Context, private val builder: Exp
         pending?.complete(uri)
         pending = null
     }
+}
+
+/** Writes memories.json and the photos into a zip, then closes [out]. Returns how many photos were missing. */
+internal fun writeExportZip(content: ExportContent, mediaDir: File, out: OutputStream): Int {
+    var missing = 0
+    ZipOutputStream(out.buffered()).use { zip ->
+        zip.putNextEntry(ZipEntry("memories.json"))
+        zip.write(content.bundle.toJson().encodeToByteArray())
+        zip.closeEntry()
+        content.mediaFileNames.distinct().forEach { name ->
+            val file = File(mediaDir, File(name).name)
+            if (!file.isFile) {
+                missing++
+                return@forEach
+            }
+            zip.putNextEntry(ZipEntry("media/${file.name}"))
+            file.inputStream().use { it.copyTo(zip) }
+            zip.closeEntry()
+        }
+    }
+    return missing
 }

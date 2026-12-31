@@ -73,3 +73,16 @@ fun minuteOfDayText(minuteOfDay: Int): String {
     val m = minuteOfDay % 60
     return "${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}"
 }
+
+/** "today at 2:14 AM", "yesterday at 11:50 PM" or "Mon, 28 Dec", relative to [now]. */
+fun Instant.sinceText(now: Instant, timeZone: TimeZone = TimeZone.currentSystemDefault()): String {
+    val local = toLocalDateTime(timeZone)
+    val days = (now.toLocalDateTime(timeZone).date.toEpochDays() - local.date.toEpochDays())
+    val hour12 = (local.hour % 12).let { if (it == 0) 12 else it }
+    val time = "$hour12:${local.minute.toString().padStart(2, '0')} ${if (local.hour < 12) "AM" else "PM"}"
+    return when (days) {
+        0L -> "today at $time"
+        1L -> "yesterday at $time"
+        else -> toShortDay(timeZone)
+    }
+}

@@ -11,6 +11,8 @@ import com.zerotwodev.recall.domain.MemoryExport
 import com.zerotwodev.recall.domain.MemoryImport
 import com.zerotwodev.recall.domain.NotificationPermission
 import com.zerotwodev.recall.domain.ReminderScheduler
+import com.zerotwodev.recall.domain.AutoBackup
+import com.zerotwodev.recall.domain.BackupStatus
 import com.zerotwodev.recall.data.reminderMinuteOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,7 +34,10 @@ class SettingsViewModel(
     private val appLock: AppLock,
     private val memoryExport: MemoryExport,
     private val memoryImport: MemoryImport,
+    private val autoBackup: AutoBackup,
 ) : ViewModel() {
+
+    val backup: StateFlow<BackupStatus> = autoBackup.status
 
     private val _messages = Channel<String>(Channel.BUFFERED)
     val messages: Flow<String> = _messages.receiveAsFlow()
@@ -54,6 +59,30 @@ class SettingsViewModel(
         )
         // Moves the alarm onto exact timing once the phone allows it.
         repository.settings.value.reminderMinuteOrNull()?.let(reminderScheduler::schedule)
+        autoBackup.refresh()
+    }
+
+    /** Turning it on asks for a folder, then saves the first backup straight away. */
+    fun setBackupEnabled(enabled: Boolean) {
+        if (!enabled) {
+            autoBackup.turnOff()
+            return
+        }
+        chooseBackupFolder()
+    }
+
+    fun chooseBackupFolder() {
+        viewModelScope.launch {
+            if (autoBackup.chooseFolder()) backUpNow()
+        }
+    }
+
+    fun backUpNow() {
+        if (autoBackup.status.value.running) return
+        viewModelScope.launch {
+            val ok = autoBackup.backUpNow()
+            _messages.send(if (ok) "Backed up." else "The backup couldn’t be saved. Try choosing the folder again.")
+        }
     }
 
     fun setReminderEnabled(enabled: Boolean) {

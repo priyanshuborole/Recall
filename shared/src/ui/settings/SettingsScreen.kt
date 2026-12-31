@@ -34,6 +34,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.zerotwodev.recall.presentation.SettingsViewModel
 import com.zerotwodev.recall.util.minuteOfDayText
+import com.zerotwodev.recall.util.sinceText
+import com.zerotwodev.recall.domain.BACKUPS_KEPT
+import com.zerotwodev.recall.domain.BackupStatus
+import kotlin.time.Clock
 
 @Composable
 fun SettingsScreen(
@@ -43,6 +47,7 @@ fun SettingsScreen(
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val health by viewModel.reminderHealth.collectAsStateWithLifecycle()
+    val backup by viewModel.backup.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
         viewModel.refreshReminderHealth()
         onPauseOrDispose {}
@@ -112,6 +117,20 @@ fun SettingsScreen(
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         SectionTitle("Your data")
         ListItem(
+            headlineContent = { Text("Back up every night") },
+            supportingContent = { Text(backupSummary(backup)) },
+            trailingContent = { Switch(checked = backup.enabled, onCheckedChange = viewModel::setBackupEnabled) },
+            colors = itemColors,
+        )
+        if (backup.enabled) {
+            Row(Modifier.fillMaxWidth().padding(start = 8.dp)) {
+                TextButton(onClick = viewModel::backUpNow, enabled = !backup.running) {
+                    Text(if (backup.running) "Backing up…" else "Back up now")
+                }
+                TextButton(onClick = viewModel::chooseBackupFolder) { Text("Change folder") }
+            }
+        }
+        ListItem(
             headlineContent = { Text("Export memories") },
             supportingContent = { Text("A zip with your words and photos, saved where you choose") },
             modifier = Modifier.clickable(onClick = viewModel::exportMemories),
@@ -127,8 +146,8 @@ fun SettingsScreen(
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         SectionTitle("About")
         ListItem(
-            headlineContent = { Text("Your memories stay on this device") },
-            supportingContent = { Text("Nothing is sent to our servers.") },
+            headlineContent = { Text("Your memories stay yours") },
+            supportingContent = { Text("Nothing is sent to our servers. Backups go only to the folder you choose.") },
             colors = itemColors,
         )
     }
@@ -177,6 +196,20 @@ fun SettingsScreen(
             text = { TimePicker(state = state) },
         )
     }
+}
+
+private fun backupSummary(backup: BackupStatus): String {
+    if (!backup.enabled) {
+        return "Saves your memories, habits and photos to a folder you choose, such as one in Google Drive, " +
+            "while your phone charges. Keeps the last $BACKUPS_KEPT."
+    }
+    val folder = backup.folderName?.let { "To “$it”. " } ?: ""
+    val last = when {
+        backup.lastFailed -> "The last backup didn’t work. Try Back up now, or choose the folder again."
+        backup.lastBackupAt != null -> "Last backup ${backup.lastBackupAt.sinceText(Clock.System.now())}."
+        else -> "No backup yet."
+    }
+    return folder + last
 }
 
 @Composable

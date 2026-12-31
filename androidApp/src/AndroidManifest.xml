@@ -46,6 +46,10 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_question_info"/>
         </receiver>
+        <service
+                android:name=".BackupJobService"
+                android:exported="false"
+                android:permission="android.permission.BIND_JOB_SERVICE"/>
         <receiver android:name=".ReminderReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>

@@ -36,6 +36,7 @@ fun createAppContainer(context: Context): AppContainer {
         appLock = AndroidAppLock(appContext),
         memoryExport = AndroidMemoryExport(appContext, ExportBuilder(database, clock)),
         memoryImport = AndroidMemoryImport(appContext, ImportApplier(database, clock)),
+        autoBackup = AndroidAutoBackup(appContext, ExportBuilder(database, clock), clock),
         clock = clock,
     )
 }
