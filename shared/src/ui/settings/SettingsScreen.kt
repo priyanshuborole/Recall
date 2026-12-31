@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.zerotwodev.recall.presentation.SettingsViewModel
 import com.zerotwodev.recall.util.minuteOfDayText
 
@@ -41,6 +42,11 @@ fun SettingsScreen(
     onMessage: (String) -> Unit = {},
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val health by viewModel.reminderHealth.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refreshReminderHealth()
+        onPauseOrDispose {}
+    }
     var pickTime by remember { mutableStateOf(false) }
     var pickLockAfter by remember { mutableStateOf(false) }
     val itemColors = ListItemDefaults.colors(containerColor = Color.Transparent)
@@ -52,7 +58,7 @@ fun SettingsScreen(
         SectionTitle("Reminder")
         ListItem(
             headlineContent = { Text("Nightly question") },
-            supportingContent = { Text("“What’s one thing from today worth remembering?”") },
+            supportingContent = { Text("“What’s one thing from today worth remembering?” It also names any habits not logged yet.") },
             trailingContent = { Switch(checked = settings.reminderEnabled, onCheckedChange = viewModel::setReminderEnabled) },
             colors = itemColors,
         )
@@ -62,6 +68,19 @@ fun SettingsScreen(
             modifier = Modifier.clickable(enabled = settings.reminderEnabled) { pickTime = true },
             colors = itemColors,
         )
+        if (settings.reminderEnabled && health.notificationsOff) {
+            ReminderProblem(
+                text = "Notifications are off for Recall, so the question can’t appear.",
+                action = "Turn on",
+                onClick = viewModel::turnOnNotifications,
+            )
+        } else if (settings.reminderEnabled && health.mayBeLate) {
+            ReminderProblem(
+                text = "Your phone may deliver it up to an hour late.",
+                action = "Allow on time",
+                onClick = viewModel::allowOnTime,
+            )
+        }
 
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         SectionTitle("Privacy")
@@ -157,6 +176,22 @@ fun SettingsScreen(
             dismissButton = { TextButton(onClick = { pickTime = false }) { Text("Cancel") } },
             text = { TimePicker(state = state) },
         )
+    }
+}
+
+@Composable
+private fun ReminderProblem(text: String, action: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onClick) { Text(action) }
     }
 }
 

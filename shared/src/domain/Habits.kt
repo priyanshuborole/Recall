@@ -134,3 +134,20 @@ fun daysText(days: Set<DayOfWeek>): String = when {
 fun daysToMask(days: Set<DayOfWeek>): Int = days.fold(0) { mask, d -> mask or (1 shl d.ordinal) }
 
 fun maskToDays(mask: Int): Set<DayOfWeek> = DayOfWeek.entries.filter { mask and (1 shl it.ordinal) != 0 }.toSet()
+
+/**
+ * For the nightly question: the habits due on [day] with nothing logged yet, or null when there are none.
+ * "Walk isn't logged yet today.", "Walk and Water aren't…", "Walk, Water and 2 more aren't…".
+ */
+fun notLoggedLine(habits: List<Habit>, logs: List<HabitLog>, day: LocalDate): String? {
+    val logged = logs.filter { it.day == day && it.amount > 0 }.map { it.habitId }.toSet()
+    val open = habits.filter { it.isDueOn(day) && it.id !in logged }.map { it.name }
+    val names = when (open.size) {
+        0 -> return null
+        1 -> return "${open[0]} isn’t logged yet today."
+        2 -> "${open[0]} and ${open[1]}"
+        3 -> "${open[0]}, ${open[1]} and ${open[2]}"
+        else -> "${open[0]}, ${open[1]} and ${open.size - 2} more"
+    }
+    return "$names aren’t logged yet today."
+}

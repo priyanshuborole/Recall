@@ -10,6 +10,10 @@ import com.zerotwodev.recall.domain.LockAfter
 import com.zerotwodev.recall.domain.MemoryExport
 import com.zerotwodev.recall.domain.MemoryImport
 import com.zerotwodev.recall.domain.NotificationPermission
+import com.zerotwodev.recall.domain.ReminderScheduler
+import com.zerotwodev.recall.data.reminderMinuteOrNull
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -24,6 +28,7 @@ import kotlinx.coroutines.launch
 class SettingsViewModel(
     private val repository: SettingsRepository,
     private val notificationPermission: NotificationPermission,
+    private val reminderScheduler: ReminderScheduler,
     private val appLock: AppLock,
     private val memoryExport: MemoryExport,
     private val memoryImport: MemoryImport,
@@ -35,12 +40,38 @@ class SettingsViewModel(
     val settings: StateFlow<UserSettings> = repository.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UserSettings())
 
+    /** What could stop the nightly question arriving: notifications turned off, or no exact timing. */
+    data class ReminderHealth(val notificationsOff: Boolean = false, val mayBeLate: Boolean = false)
+
+    private val _reminderHealth = MutableStateFlow(ReminderHealth())
+    val reminderHealth: StateFlow<ReminderHealth> = _reminderHealth.asStateFlow()
+
+    /** Called whenever the screen comes back, since both can change in the phone's settings. */
+    fun refreshReminderHealth() {
+        _reminderHealth.value = ReminderHealth(
+            notificationsOff = !notificationPermission.isGranted(),
+            mayBeLate = !reminderScheduler.isOnTime(),
+        )
+        // Moves the alarm onto exact timing once the phone allows it.
+        repository.settings.value.reminderMinuteOrNull()?.let(reminderScheduler::schedule)
+    }
+
     fun setReminderEnabled(enabled: Boolean) {
         viewModelScope.launch {
             repository.setReminderEnabled(enabled)
             if (enabled) notificationPermission.request()
+            refreshReminderHealth()
         }
     }
+
+    fun turnOnNotifications() {
+        viewModelScope.launch {
+            if (!notificationPermission.request()) notificationPermission.openSettings()
+            refreshReminderHealth()
+        }
+    }
+
+    fun allowOnTime() = reminderScheduler.openOnTimeSettings()
 
     fun setReminderTime(minuteOfDay: Int) {
         viewModelScope.launch { repository.setReminderMinuteOfDay(minuteOfDay) }

@@ -6,9 +6,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
-class RecallApp : Application() {
+class RecallApp : Application(), HasAppContainer {
     /** Created once per process; the database and settings live as long as the app. */
-    val container: AppContainer by lazy { createAppContainer(this) }
+    override val container: AppContainer by lazy { createAppContainer(this) }
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 

@@ -10,11 +10,24 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import com.zerotwodev.recall.data.reminderMinuteOrNull
+import com.zerotwodev.recall.domain.HabitRepository
+import com.zerotwodev.recall.ui.lock.AppLockGrace
 import com.zerotwodev.recall.domain.NotificationPermission
+import com.zerotwodev.recall.domain.notLoggedLine
 import com.zerotwodev.recall.domain.ReminderScheduler
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
+import kotlin.time.Clock
 import java.util.Calendar
 
 private const val CHANNEL_ID = "nightly_question"
@@ -23,15 +36,35 @@ private const val ACTION_REMIND = "com.zerotwodev.recall.action.REMIND"
 private const val ACTION_NOT_TONIGHT = "com.zerotwodev.recall.action.NOT_TONIGHT"
 const val REMINDER_QUESTION = "What’s one thing from today worth remembering?"
 
-/** Uses an inexact alarm, so no exact-alarm permission is needed. It may arrive a few minutes late. */
+/**
+ * Uses an exact alarm when the phone allows it. Otherwise it falls back to an inexact one,
+ * which Android may deliver up to an hour late.
+ */
 internal class AndroidReminderScheduler(private val context: Context) : ReminderScheduler {
+    private val alarms get() = context.getSystemService(AlarmManager::class.java)
+
     override fun schedule(minuteOfDay: Int) {
-        val alarms = context.getSystemService(AlarmManager::class.java)
-        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextTrigger(minuteOfDay), alarmIntent(context))
+        val at = nextTrigger(minuteOfDay)
+        if (isOnTime()) {
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, alarmIntent(context))
+        } else {
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, alarmIntent(context))
+        }
     }
 
     override fun cancel() {
-        context.getSystemService(AlarmManager::class.java).cancel(alarmIntent(context))
+        alarms.cancel(alarmIntent(context))
+    }
+
+    override fun isOnTime(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
+
+    override fun openOnTimeSettings() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        AppLockGrace.openingOwnScreen = true
+        context.startActivity(
+            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
     }
 }
 
@@ -63,13 +96,29 @@ class ReminderReceiver : BroadcastReceiver() {
                 context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
                 return
             }
-            ACTION_REMIND -> if (minute != null) showQuestion(context)
         }
         val scheduler = AndroidReminderScheduler(context)
         if (minute == null) scheduler.cancel() else scheduler.schedule(minute)
+        if (intent.action != ACTION_REMIND || minute == null) return
+        val habits = (context.applicationContext as? HasAppContainer)?.container?.habitRepository
+        if (habits == null) {
+            showQuestion(context, null)
+            return
+        }
+        val done = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            val line = runCatching { withTimeout(5_000) { openHabitsLine(habits) } }.getOrNull()
+            showQuestion(context, line)
+            done.finish()
+        }
     }
 
-    private fun showQuestion(context: Context) {
+    private suspend fun openHabitsLine(habits: HabitRepository): String? {
+        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+        return notLoggedLine(habits.observeHabits().first(), habits.observeLogs(today, today).first(), today)
+    }
+
+    private fun showQuestion(context: Context, habitsLine: String?) {
         if (!AndroidNotificationPermission(context).isGranted()) return
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
@@ -91,6 +140,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val notification = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(icon)
             .setContentTitle(REMINDER_QUESTION)
+            .apply { if (habitsLine != null) setContentText(habitsLine) }
             .setContentIntent(openApp)
             .setAutoCancel(true)
             .addAction(Notification.Action.Builder(null, "Hold to speak", openApp).build())
@@ -105,9 +155,23 @@ class AndroidNotificationPermission(private val context: Context) : Notification
     var launcher: (() -> Unit)? = null
     private var pending: CompletableDeferred<Boolean>? = null
 
-    override fun isGranted(): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+    /** Also false when notifications, or the nightly question's channel, were turned off in the phone's settings. */
+    override fun isGranted(): Boolean {
+        val permitted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val channelOn = manager.getNotificationChannel(CHANNEL_ID)?.importance != NotificationManager.IMPORTANCE_NONE
+        return permitted && manager.areNotificationsEnabled() && channelOn
+    }
+
+    override fun openSettings() {
+        AppLockGrace.openingOwnScreen = true
+        context.startActivity(
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
 
     override suspend fun request(): Boolean {
         if (isGranted()) return true
@@ -122,4 +186,9 @@ class AndroidNotificationPermission(private val context: Context) : Notification
         pending?.complete(granted)
         pending = null
     }
+}
+
+/** The Android Application implements this so the reminder can read today's habits. */
+interface HasAppContainer {
+    val container: AppContainer
 }

@@ -249,13 +249,13 @@ fun App(
                         onSaved = { navigator.back() },
                     )
                     Screen.Settings -> SettingsScreen(
-                        viewModel = viewModel { SettingsViewModel(container.settingsRepository, container.notificationPermission, container.appLock, container.memoryExport, container.memoryImport) },
+                        viewModel = viewModel { SettingsViewModel(container.settingsRepository, container.notificationPermission, container.reminderScheduler, container.appLock, container.memoryExport, container.memoryImport) },
                         onOpenAppearance = { navigator.open(Screen.Appearance) },
                         onMessage = showMessage,
                     )
                     Screen.Appearance -> AppearanceScreen(
                         // Same ViewModel instance as Settings (same type, no key).
-                        viewModel = viewModel { SettingsViewModel(container.settingsRepository, container.notificationPermission, container.appLock, container.memoryExport, container.memoryImport) },
+                        viewModel = viewModel { SettingsViewModel(container.settingsRepository, container.notificationPermission, container.reminderScheduler, container.appLock, container.memoryExport, container.memoryImport) },
                         onBack = { navigator.back() },
                     )
                     is Screen.Detail -> MemoryDetailScreen(
